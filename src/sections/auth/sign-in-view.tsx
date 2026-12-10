@@ -29,6 +29,24 @@ export function SignInView() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [businessChoices, setBusinessChoices] = useState<
+    { businessId: string; businessName: string; role: string; outletId?: string }[]
+  >([]);
+  const [pendingLogin, setPendingLogin] = useState<{ email: string; password: string; app: string } | null>(null);
+
+  const routeAfterLogin = (userData: any) => {
+    const storedAppData = JSON.parse(localStorage.getItem('appData') || 'null');
+    const mustRenew =
+      storedAppData?.mustRenewSubscription ||
+      storedAppData?.isExpired ||
+      (storedAppData?.subscriptionEnd && new Date(storedAppData.subscriptionEnd) < new Date());
+    const isOwner = storedAppData?.role === 'owner' || storedAppData?.role === 'system_admin';
+
+    if (userData.mustChangePassword) router.push('/change-password');
+    else if (userData.role === 'admin') router.push('/admin');
+    else if (mustRenew && isOwner) router.push('/subscription/renew');
+    else router.push('/app');
+  };
 
   const handleSignIn = useCallback(
     async (e: React.FormEvent) => {
@@ -38,24 +56,12 @@ export function SignInView() {
 
       try {
         const userData = await login({ email, password, app: 'shop_master' });
-        const storedAppData = JSON.parse(localStorage.getItem('appData') || 'null');
-        const mustRenew =
-          storedAppData?.mustRenewSubscription ||
-          storedAppData?.isExpired ||
-          (storedAppData?.subscriptionEnd &&
-            new Date(storedAppData.subscriptionEnd) < new Date());
-        const isOwner =
-          storedAppData?.role === 'owner' || storedAppData?.role === 'system_admin';
-
-        if (userData.mustChangePassword) {
-          router.push('/change-password');
-        } else if (userData.role === 'admin') {
-          router.push('/admin');
-        } else if (mustRenew && isOwner) {
-          router.push('/subscription/renew');
-        } else {
-          router.push('/app');
+        if ('requiresBusinessSelection' in userData && userData.requiresBusinessSelection) {
+          setBusinessChoices(userData.businesses);
+          setPendingLogin({ email, password, app: 'shop_master' });
+          return;
         }
+        routeAfterLogin(userData);
       } catch (err: any) {
         console.error(err);
         if (err.message && err.message.toLowerCase() === 'account not verified') {
@@ -69,6 +75,23 @@ export function SignInView() {
     },
     [email, password, login, router]
   );
+
+  const handleChooseBusiness = async (businessId: string) => {
+    if (!pendingLogin) return;
+    setLoading(true);
+    setError('');
+    try {
+      const userData = await login({ ...pendingLogin, businessId });
+      if ('requiresBusinessSelection' in userData) {
+        throw new Error('Please choose a business to continue.');
+      }
+      routeAfterLogin(userData);
+    } catch (err: any) {
+      setError(formatError(err));
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const renderForm = (
     <Box
@@ -87,6 +110,7 @@ export function SignInView() {
         </Alert>
       )}
 
+      {businessChoices.length === 0 ? <>
       <TextField
         fullWidth
         name="email"
@@ -151,6 +175,26 @@ export function SignInView() {
       >
         Sign in
       </Button>
+      </> : <>
+        <Typography variant="subtitle1">Choose a business to continue</Typography>
+        {businessChoices.map((business) => (
+          <Button
+            key={business.businessId}
+            fullWidth
+            variant="outlined"
+            disabled={loading}
+            onClick={() => void handleChooseBusiness(business.businessId)}
+          >
+            {business.businessName} · {business.role.replaceAll('_', ' ')}
+          </Button>
+        ))}
+        <Button color="inherit" disabled={loading} onClick={() => {
+          setBusinessChoices([]);
+          setPendingLogin(null);
+        }}>
+          Back
+        </Button>
+      </>}
     </Box>
   );
 

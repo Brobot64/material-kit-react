@@ -85,10 +85,23 @@ function returnCustomerContact(ret: ProductReturn | any) {
   };
 }
 
+/**
+ * wa.me needs a full international number. Shops record the local Nigerian
+ * form (0803…), so the leading zero becomes the country code; anything already
+ * in +234 form is passed through unchanged.
+ */
+function whatsappNumber(phone: string): string {
+  const digits = phone.replace(/\D/g, '');
+  if (!digits) return '';
+  if (phone.trim().startsWith('+')) return digits;
+  if (digits.startsWith('0') && digits.length >= 10) return `234${digits.slice(1)}`;
+  return digits;
+}
+
 // ─── New Return Dialog ──────────────────────────────────────────────────────
 
 function NewReturnDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: () => void }) {
-  const { appData, outlets } = useAuth();
+  const { outlets } = useAuth();
   const { showSuccess, showError } = useAppSnackbar();
   const [step, setStep] = useState<'sale' | 'item'>('sale');
   const [saleSearch, setSaleSearch] = useState('');
@@ -96,16 +109,14 @@ function NewReturnDialog({ open, onClose, onCreated }: { open: boolean; onClose:
   const [saleData, setSaleData] = useState<{ sale: any; items: any[] } | null>(null);
   const [selectedItemId, setSelectedItemId] = useState('');
   const [outletId, setOutletId] = useState('');
-  const [form, setForm] = useState({ faultDescription: '', warrantyStatus: 'under_warranty' as WarrantyStatus, serialNumber: '', notes: '' });
+  const [form, setForm] = useState({ faultDescription: '', warrantyStatus: 'under_warranty' as WarrantyStatus, serialNumber: '', notes: '', returnedQuantity: 1, disposition: 'RESTOCK' as 'RESTOCK' | 'SCRAP' });
   const [submitting, setSubmitting] = useState(false);
-
-  const businessId = appData?.businessId || '';
 
   useEffect(() => {
     if (outlets.length > 0 && !outletId) setOutletId(outlets[0]._id);
   }, [outlets, outletId]);
 
-  const handleReset = () => { setStep('sale'); setSaleSearch(''); setSaleData(null); setSelectedItemId(''); setForm({ faultDescription: '', warrantyStatus: 'under_warranty', serialNumber: '', notes: '' }); };
+  const handleReset = () => { setStep('sale'); setSaleSearch(''); setSaleData(null); setSelectedItemId(''); setForm({ faultDescription: '', warrantyStatus: 'under_warranty', serialNumber: '', notes: '', returnedQuantity: 1, disposition: 'RESTOCK' }); };
 
   const handleClose = () => { handleReset(); onClose(); };
 
@@ -128,10 +139,11 @@ function NewReturnDialog({ open, onClose, onCreated }: { open: boolean; onClose:
     setSubmitting(true);
     try {
       await api.createReturn({
-        businessId,
         outletId,
         originalSaleId: saleData!.sale._id,
         originalSaleItemId: selectedItemId,
+        returnedQuantity: Number(form.returnedQuantity),
+        disposition: form.disposition,
         faultDescription: form.faultDescription,
         warrantyStatus: form.warrantyStatus,
         serialNumber: form.serialNumber || undefined,
@@ -242,6 +254,24 @@ function NewReturnDialog({ open, onClose, onCreated }: { open: boolean; onClose:
                   <MenuItem value="under_warranty">Under Warranty</MenuItem>
                   <MenuItem value="out_of_warranty">Out of Warranty</MenuItem>
                   <MenuItem value="unknown">Unknown</MenuItem>
+                </Select>
+              </FormControl>
+
+              <TextField
+                fullWidth
+                size="small"
+                type="number"
+                label="Quantity returned"
+                value={form.returnedQuantity}
+                onChange={(e) => setForm((p) => ({ ...p, returnedQuantity: Math.max(1, Number(e.target.value) || 1) }))}
+                inputProps={{ min: 1, max: (saleData?.items || []).find((item: any) => item._id === selectedItemId)?.quantity || 1, step: 1 }}
+              />
+
+              <FormControl fullWidth size="small">
+                <InputLabel>Disposition</InputLabel>
+                <Select value={form.disposition} label="Disposition" onChange={(e) => setForm((p) => ({ ...p, disposition: e.target.value as 'RESTOCK' | 'SCRAP' }))}>
+                  <MenuItem value="RESTOCK">Restock for sale</MenuItem>
+                  <MenuItem value="SCRAP">Scrap; do not return to stock</MenuItem>
                 </Select>
               </FormControl>
 
@@ -387,10 +417,22 @@ function NotifyCustomerDialog({
   onDone,
   returnId,
   customer,
-}: ActionDialogProps & { customer?: { name: string; phone: string; email: string } }) {
+  returnNumber,
+  productName,
+}: ActionDialogProps & {
+  customer?: { name: string; phone: string; email: string };
+  returnNumber: string;
+  productName: string;
+}) {
   const { showError } = useAppSnackbar();
-  const [note, setNote] = useState('');
+  const defaultMessage = `Your ${productName} (return ${returnNumber}) is ready for collection.`;
+  const [note, setNote] = useState(defaultMessage);
   const [loading, setLoading] = useState(false);
+
+  const message = note.trim() || defaultMessage;
+  const waNumber = customer ? whatsappNumber(customer.phone) : '';
+  const waHref = waNumber ? `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}` : '';
+  const smsHref = customer?.phone ? `sms:${customer.phone}?body=${encodeURIComponent(message)}` : '';
 
   const submit = async () => {
     setLoading(true);
@@ -423,12 +465,32 @@ function NotifyCustomerDialog({
             </Box>
           )}
           <Alert severity="info" sx={{ fontSize: 13 }}>
-            Call or email the customer using the details above. If they have an account, they also get an in-app notification.
+            Send the message on WhatsApp or SMS, call, or email the customer. If they have an account, they also get an in-app notification.
           </Alert>
           <TextField fullWidth label="Message / Note" value={note} onChange={(e) => setNote(e.target.value)} size="small" multiline rows={3} placeholder="e.g. Your Hisense TV has been repaired. Please come in during business hours." />
         </Stack>
       </DialogContent>
       <DialogActions>
+        {waHref && (
+          <Button
+            size="small"
+            href={waHref}
+            target="_blank"
+            rel="noopener"
+            startIcon={<Iconify icon="solar:chat-round-dots-bold" width={16} />}
+          >
+            WhatsApp
+          </Button>
+        )}
+        {smsHref && (
+          <Button
+            size="small"
+            href={smsHref}
+            startIcon={<Iconify icon="mingcute:send-fill" width={16} />}
+          >
+            SMS
+          </Button>
+        )}
         <Button onClick={onClose}>Cancel</Button>
         <Button variant="contained" color="secondary" onClick={submit} disabled={loading}>{loading ? <CircularProgress size={18} /> : 'Mark Notified'}</Button>
       </DialogActions>
@@ -705,7 +767,12 @@ function ReturnDetailDrawer({
       {activeDialog === 'send' && <SendToDistributorDialog {...actionDialogProps} />}
       {activeDialog === 'receive' && <ReceiveFromDistributorDialog {...actionDialogProps} />}
       {activeDialog === 'notify' && (
-        <NotifyCustomerDialog {...actionDialogProps} customer={customer} />
+        <NotifyCustomerDialog
+          {...actionDialogProps}
+          customer={customer}
+          returnNumber={ret.returnNumber}
+          productName={ret.productNameSnapshot}
+        />
       )}
       {activeDialog === 'complete' && <CompleteReturnDialog {...actionDialogProps} />}
       {activeDialog === 'refund' && <ProcessRefundDialog {...actionDialogProps} />}

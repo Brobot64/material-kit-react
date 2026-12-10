@@ -330,6 +330,7 @@ export class SyncEngine {
                 unitCost: intent.unitCost || 0,
                 notes: intent.notes,
                 expiryDate: intent.expiryDate,
+                paymentMethod: intent.paymentMethod,
               };
 
         const res = await fetch(`${apiBase}${path}`, {

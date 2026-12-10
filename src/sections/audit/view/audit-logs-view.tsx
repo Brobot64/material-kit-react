@@ -48,14 +48,21 @@ type AuditDiff = { field: string; oldValue: any; newValue: any };
 type AuditLog = {
     _id: string;
     action: string;
-    actionBy?: { userId?: string; name?: string; role?: string };
+    actionBy?: { userId?: string; name?: string; role?: string; type?: 'user' | 'system' };
     performedTo?: string;
     description?: string;
     businessId?: string;
     outletId?: string;
+    impersonatedBy?: string;
     diff?: AuditDiff[];
     metadata?: any;
     createdAt?: string;
+    /**
+     * A live row only: the broadcast deliberately carries no description and no
+     * diff, because it goes to a room rather than to a reader with row-level
+     * rights. The full entry is one refresh away.
+     */
+    summaryOnly?: boolean;
 };
 
 type LabelColor = 'default' | 'primary' | 'secondary' | 'info' | 'success' | 'warning' | 'error';
@@ -461,6 +468,24 @@ export function AuditLogsView() {
                                                         {log.actionBy.role}
                                                     </Typography>
                                                 )}
+                                                {log.actionBy?.type === 'system' && (
+                                                    <Typography variant="caption" display="block" color="text.secondary">
+                                                        scheduled job
+                                                    </Typography>
+                                                )}
+                                                {log.impersonatedBy && (
+                                                    <Tooltip title="A platform operator took this action while signed in as the person above. Click to copy their id.">
+                                                        <Typography
+                                                            variant="caption"
+                                                            display="block"
+                                                            color="warning.main"
+                                                            onClick={() => handleCopy(log.impersonatedBy as string, 'Operator ID')}
+                                                            sx={{ cursor: 'pointer', fontFamily: 'monospace' }}
+                                                        >
+                                                            via operator …{String(log.impersonatedBy).slice(-6).toUpperCase()}
+                                                        </Typography>
+                                                    </Tooltip>
+                                                )}
                                             </TableCell>
 
                                             <TableCell>
@@ -487,8 +512,12 @@ export function AuditLogsView() {
 
                                             <TableCell sx={{ maxWidth: 320 }}>
                                                 <Tooltip title={log.description || ''} placement="top">
-                                                    <Typography variant="body2" noWrap color="text.secondary">
-                                                        {log.description || '—'}
+                                                    <Typography
+                                                        variant="body2"
+                                                        noWrap
+                                                        color={log.summaryOnly ? 'warning.main' : 'text.secondary'}
+                                                    >
+                                                        {log.description || (log.summaryOnly ? 'Just happened — reload for details' : '—')}
                                                     </Typography>
                                                 </Tooltip>
                                                 {!!log.diff?.length && (
@@ -604,9 +633,20 @@ export function AuditLogsView() {
                                 <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
                                     Description
                                 </Typography>
-                                <Typography variant="body2" color="text.secondary">
-                                    {selectedLog.description || '—'}
-                                </Typography>
+                                {selectedLog.summaryOnly ? (
+                                    <Stack direction="row" alignItems="center" spacing={1}>
+                                        <Typography variant="body2" color="warning.main">
+                                            This row arrived live; the changed values are not sent over the stream.
+                                        </Typography>
+                                        <Button size="small" variant="outlined" onClick={() => fetchLogs()}>
+                                            Reload
+                                        </Button>
+                                    </Stack>
+                                ) : (
+                                    <Typography variant="body2" color="text.secondary">
+                                        {selectedLog.description || '—'}
+                                    </Typography>
+                                )}
                             </Stack>
 
                             {!!selectedLog.diff?.length && (

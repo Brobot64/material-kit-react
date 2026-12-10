@@ -51,12 +51,13 @@ export interface ProductReturn {
   timeline: ReturnTimelineEntry[];
   receivedBy: string | { _id: string; fullName?: string; firstName?: string; lastName?: string };
   notes?: string;
+  returnedQuantity: number;
+  disposition: 'RESTOCK' | 'SCRAP';
   createdAt: string;
   updatedAt: string;
 }
 
 export interface CreateReturnPayload {
-  businessId: string;
   outletId: string;
   originalSaleId: string;
   originalSaleItemId: string;
@@ -64,4 +65,6 @@ export interface CreateReturnPayload {
   faultDescription: string;
   warrantyStatus?: WarrantyStatus;
   notes?: string;
+  returnedQuantity: number;
+  disposition: 'RESTOCK' | 'SCRAP';
 }

@@ -26,7 +26,7 @@ export interface Receivable {
 
 export interface AgingBucket {
   label: string;
-  minDays: number;
+  minDays: number | null;
   maxDays: number | null;
   totalOutstanding: number;
   count: number;

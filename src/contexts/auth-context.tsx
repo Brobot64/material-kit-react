@@ -21,7 +21,7 @@ type AuthContextType = {
   isAuthenticated: boolean;
   isInitialized: boolean;
   isImpersonating: boolean;
-  login: (data: any) => Promise<User>;
+  login: (data: any) => Promise<User | { requiresBusinessSelection: true; businesses: { businessId: string; businessName: string; role: string; outletId?: string }[] }>;
   register: (data: any) => Promise<void>;
   verifyOtp: (email: string, otp: string) => Promise<void>;
   resendOtp: (email: string) => Promise<void>;
@@ -218,6 +218,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const login = async (data: any) => {
     const response = await api.login(data);
+    if (response.requiresBusinessSelection) {
+      return {
+        requiresBusinessSelection: true as const,
+        businesses: response.businesses || [],
+      };
+    }
+    if (!response.accessToken || !response.user) {
+      throw new Error('Login response was incomplete. Please try again.');
+    }
     const { user: userData, accessToken: token, appData: loginAppData } = response;
 
     // Map API user to internal User type if needed

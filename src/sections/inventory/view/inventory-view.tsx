@@ -100,7 +100,7 @@ export function InventoryView() {
 
   // Dialog states
   const [receiveOpen, setReceiveOpen] = useState(false);
-  const [receiveForm, setReceiveForm] = useState({ productId: '', quantity: 0, unitCost: 0, notes: '', expiryDate: '' });
+  const [receiveForm, setReceiveForm] = useState({ productId: '', quantity: 0, unitCost: 0, notes: '', expiryDate: '', paymentMethod: 'credit' });
 
   const [adjustOpen, setAdjustOpen] = useState(false);
   const [adjustForm, setAdjustForm] = useState({
@@ -205,6 +205,7 @@ export function InventoryView() {
             unitCost: receiveForm.unitCost,
             notes: receiveForm.notes,
             expiryDate: receiveForm.expiryDate || undefined,
+            paymentMethod: receiveForm.paymentMethod,
             _pending: true,
             clientIntentId: intentId,
             createdAt: new Date().toISOString(),
@@ -216,7 +217,7 @@ export function InventoryView() {
           severity: 'warning',
         });
         setReceiveOpen(false);
-        setReceiveForm({ productId: '', quantity: 0, unitCost: 0, notes: '', expiryDate: '' });
+        setReceiveForm({ productId: '', quantity: 0, unitCost: 0, notes: '', expiryDate: '', paymentMethod: 'credit' });
         return;
       }
 
@@ -224,11 +225,12 @@ export function InventoryView() {
         businessId: businessId!, outletId: selectedOutletId,
         productId: receiveForm.productId, quantity: receiveForm.quantity,
         unitCost: receiveForm.unitCost, notes: receiveForm.notes,
-        expiryDate: receiveForm.expiryDate || undefined
+        expiryDate: receiveForm.expiryDate || undefined,
+        paymentMethod: receiveForm.paymentMethod
       });
       setSnackbar({ open: true, message: 'Stock received successfully', severity: 'success' });
       setReceiveOpen(false);
-      setReceiveForm({ productId: '', quantity: 0, unitCost: 0, notes: '', expiryDate: '' });
+      setReceiveForm({ productId: '', quantity: 0, unitCost: 0, notes: '', expiryDate: '', paymentMethod: 'credit' });
       fetchMovements(); fetchProducts(); fetchDiscrepancies();
     } catch (e: any) { setSnackbar({ open: true, message: formatError(e), severity: 'error' }); }
     finally { setSubmitting(false); }
@@ -552,6 +554,22 @@ export function InventoryView() {
                 InputLabelProps={{ shrink: true }}
               />
             )}
+
+            <FormControl fullWidth>
+              <InputLabel id="receive-payment-method-label">Paid with</InputLabel>
+              <Select
+                labelId="receive-payment-method-label"
+                label="Paid with"
+                value={receiveForm.paymentMethod}
+                onChange={(e) => setReceiveForm({ ...receiveForm, paymentMethod: e.target.value })}
+              >
+                <MenuItem value="cash">Cash — out of the till</MenuItem>
+                <MenuItem value="transfer">Bank transfer</MenuItem>
+                <MenuItem value="card">Card</MenuItem>
+                <MenuItem value="pos">POS</MenuItem>
+                <MenuItem value="credit">On account — still owed to supplier</MenuItem>
+              </Select>
+            </FormControl>
 
             <TextField fullWidth multiline rows={2} label="Notes" value={receiveForm.notes} onChange={(e) => setReceiveForm({ ...receiveForm, notes: e.target.value })} />
           </Stack>

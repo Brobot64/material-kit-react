@@ -20,23 +20,15 @@ import { Iconify } from 'src/components/iconify';
 
 export function SubscriptionRenewView() {
   const router = useRouter();
-  const { subscriptionStatus, appData, isAuthenticated, user } = useAuth();
+  const { subscriptionStatus, appData, isAuthenticated } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  // Extract businessId and userId from URL if available
-  const urlParams = new URLSearchParams(window.location.search);
-  const businessIdFromUrl = urlParams.get('businessId');
-  const userIdFromUrl = urlParams.get('userId');
 
   const handleRenew = async () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await api.createCheckoutSession({ 
-        businessId: businessIdFromUrl || appData?.businessId, 
-        userId: userIdFromUrl || user?.id 
-      });
+      const response = await api.createCheckoutSession();
       if (response.sessionId) {
         sessionStorage.setItem('checkoutSessionId', response.sessionId);
       }
@@ -98,11 +90,6 @@ export function SubscriptionRenewView() {
             <Typography variant="body2">
               Expires on: {expiryDate}
             </Typography>
-            {(businessIdFromUrl || userIdFromUrl) && !isAuthenticated && (
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
-                ID: {businessIdFromUrl || userIdFromUrl}
-              </Typography>
-            )}
           </Box>
 
           {error && (
@@ -129,11 +116,7 @@ export function SubscriptionRenewView() {
             color="inherit"
             sx={{ mt: 2 }}
             onClick={() => {
-              if (isAuthenticated) {
-                router.push('/');
-              } else {
-                router.push('/sign-in');
-              }
+              router.push('/');
             }}
           >
             {isAuthenticated ? 'Back to Dashboard' : 'Back to Sign In'}

@@ -276,7 +276,7 @@ export function FinancialOverviewView() {
       <Grid container spacing={3}>
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <AnalyticsWidgetSummary
-            title="Total Income"
+            title="Cash In"
             percent={0}
             total={overview?.totalIncome || 0}
             icon={<img alt="Income" src="/assets/icons/glass/ic-glass-bag.svg" />}
@@ -286,7 +286,7 @@ export function FinancialOverviewView() {
 
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <AnalyticsWidgetSummary
-            title="Total Expenses"
+            title="Cash Out"
             percent={0}
             total={overview?.totalExpenses || 0}
             color="error"
@@ -297,11 +297,21 @@ export function FinancialOverviewView() {
 
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <AnalyticsWidgetSummary
-            title="Net Profit"
+            title="Net Cash Flow"
+            percent={0}
+            total={overview?.netCashFlow || 0}
+            icon={<img alt="Cash flow" src="/assets/icons/glass/ic-glass-message.svg" />}
+            chart={{ series: [], categories: [] }}
+          />
+        </Grid>
+
+        <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+          <AnalyticsWidgetSummary
+            title="Net Profit (accrual)"
             percent={0}
             total={overview?.netProfit || 0}
             color="success"
-            icon={<img alt="Profit" src="/assets/icons/glass/ic-glass-message.svg" />}
+            icon={<img alt="Profit" src="/assets/icons/glass/ic-glass-buy.svg" />}
             chart={{ series: [], categories: [] }}
           />
         </Grid>
@@ -310,7 +320,7 @@ export function FinancialOverviewView() {
           <AnalyticsWidgetSummary
             title="Cash Balance"
             percent={0}
-            total={overview?.cashBalance || 0}
+            total={overview?.cash?.closing || 0}
             color="warning"
             icon={<img alt="Cash" src="/assets/icons/glass/ic-glass-users.svg" />}
             chart={{ series: [], categories: [] }}

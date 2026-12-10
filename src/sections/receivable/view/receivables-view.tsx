@@ -104,7 +104,7 @@ export function ReceivablesView() {
           page: page + 1,
           limit: rowsPerPage,
         }),
-        api.getReceivablesAging(),
+        api.getReceivablesAging({ outletId: selectedOutletId || undefined }),
       ]);
       setReceivables(listRes.data || []);
       setTotal(listRes.pagination?.total || 0);

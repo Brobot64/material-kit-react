@@ -58,9 +58,7 @@ async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
         }
         // Only owners may use the renew page; staff stay on sign-in with the error.
         if (role === 'owner' || role === 'system_admin') {
-          const businessId = errorData.data?.businessId || '';
-          const userId = errorData.data?.userId || '';
-          window.location.assign(`/subscription/renew?businessId=${businessId}&userId=${userId}`);
+          window.location.assign('/subscription/renew');
         }
       }
       throw new Error(errorData.message || `Access Denied: ${response.statusText}`);
@@ -78,7 +76,13 @@ async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
 export const api = {
   // Auth
   login: (data: any) =>
-    request<{ accessToken: string; user: any; appData: any }>('/auth/login', {
+    request<{
+      accessToken?: string;
+      user?: any;
+      appData?: any;
+      requiresBusinessSelection?: boolean;
+      businesses?: { businessId: string; businessName: string; role: string; outletId?: string }[];
+    }>('/auth/login', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
@@ -104,6 +108,11 @@ export const api = {
     }),
   resetPassword: (data: { email: string; otp: string; newPassword: any }) =>
     request<{ message: string }>('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  setPassword: (data: { token: string; newPassword: string }) =>
+    request<{ message: string }>('/auth/set-password', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
@@ -481,7 +490,7 @@ export const api = {
   getProfile: () => request<{ user: any; settings: any; appData?: any }>('/auth/profile'),
   updateProfile: (data: any) =>
     request<any>('/auth/profile', { method: 'PATCH', body: JSON.stringify(data) }),
-  createCheckoutSession: (data: any) => request<{ sessionId: string; url: string }>('/public/checkout-session', { method: 'POST', body: JSON.stringify(data) }),
+  createCheckoutSession: () => request<{ sessionId: string; url: string }>('/public/checkout-session', { method: 'POST' }),
   getPublicCheckoutSession: (sessionId: string) => request<any>(`/public/checkout-session/${sessionId}`),       
   renewSubscription: (data: any) => request<any>('/public/renew-subscription', { method: 'POST', body: JSON.stringify(data) }),
 
@@ -594,6 +603,7 @@ export const api = {
     unitCost: number;
     notes?: string;
     expiryDate?: string;
+    paymentMethod?: string;
   }) => request<any>('/stock/receive', {
     method: 'POST',
     body: JSON.stringify({ ...data, type: 'purchase', totalCost: data.quantity * data.unitCost }),
@@ -810,9 +820,10 @@ export const api = {
     const qs = query.toString();
     return request<{ data: any[]; pagination: any }>(`/receivables${qs ? `?${qs}` : ''}`);
   },
-  getReceivablesAging: (params?: { asOf?: string }) => {
+  getReceivablesAging: (params?: { asOf?: string; outletId?: string }) => {
     const query = new URLSearchParams();
     if (params?.asOf) query.append('asOf', params.asOf);
+    if (params?.outletId) query.append('outletId', params.outletId);
     const qs = query.toString();
     return request<{ asOf: string; buckets: any[] }>(`/receivables/aging${qs ? `?${qs}` : ''}`);
   },

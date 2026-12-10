@@ -27,6 +27,7 @@ export const SignInPage = lazy(() => import('src/pages/sign-in'));
 export const SignUpPage = lazy(() => import('src/pages/sign-up'));
 export const ForgotPasswordPage = lazy(() => import('src/pages/auth/forgot-password'));
 export const ResetPasswordPage = lazy(() => import('src/pages/auth/reset-password'));
+export const SetPasswordPage = lazy(() => import('src/pages/auth/set-password'));
 export const ChangePasswordPage = lazy(() => import('src/pages/auth/change-password'));
 export const VerifyOtpPage = lazy(() => import('src/pages/auth/verify-otp'));
 export const SubscriptionRenewPage = lazy(() => import('src/pages/subscription/renew'));
@@ -176,6 +177,16 @@ export const routesSection: RouteObject[] = [
       <GuestGuard>
         <AuthLayout>
           <ResetPasswordPage />
+        </AuthLayout>
+      </GuestGuard>
+    ),
+  },
+  {
+    path: 'set-password',
+    element: (
+      <GuestGuard>
+        <AuthLayout>
+          <SetPasswordPage />
         </AuthLayout>
       </GuestGuard>
     ),

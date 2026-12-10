@@ -11,7 +11,7 @@ type Props = {
 };
 
 /**
- * /subscription/* is for owners (and unauthenticated checkout via query params).
+ * /subscription/* is for authenticated business owners renewing their plan.
  * Unlike GuestGuard, logged-in owners may stay here even when the plan is still active
  * so they can renew before expiry.
  */
@@ -28,7 +28,7 @@ export function SubscriptionRouteGuard({ children }: Props) {
     }
 
     if (!isAuthenticated) {
-      setChecked(true);
+      router.replace('/sign-in?redirect=/subscription/renew');
       return;
     }
 

@@ -1,4 +1,4 @@
-import type { Swap, SwapStatus, TradeInCondition } from 'src/types/swap';
+import type { Swap, SwapStatus, SwapPaymentMethod, TradeInCondition } from 'src/types/swap';
 
 import { useState, useEffect, useCallback } from 'react';
 
@@ -53,6 +53,23 @@ const CONDITIONS: { value: TradeInCondition; label: string }[] = [
   { value: 'poor', label: 'Poor' },
 ];
 
+const SETTLEMENT_METHODS: { value: SwapPaymentMethod; label: string }[] = [
+  { value: 'cash', label: 'Cash' },
+  { value: 'card', label: 'Card' },
+  { value: 'transfer', label: 'Transfer' },
+  { value: 'credit', label: 'On account / store credit' },
+];
+
+/** A product-outlet row can arrive with its product populated or not. */
+function productOption(row: any): { id: string; name: string; sku?: string } {
+  const product = row.productId && typeof row.productId === 'object' ? row.productId : row;
+  return {
+    id: product._id || row._id || (typeof row.productId === 'string' ? row.productId : ''),
+    name: product.name || 'Unknown',
+    sku: product.sku,
+  };
+}
+
 // ----------------------------------------------------------------------
 
 type CreateSwapDialogProps = {
@@ -74,12 +91,15 @@ function CreateSwapDialog({ open, onClose, onCreated }: CreateSwapDialogProps) {
     newProductId: '',
     newProductQty: 1,
     newProductUnitPrice: 0,
+    tradeInProductId: '',
     tradeInName: '',
     tradeInDescription: '',
     tradeInCondition: 'good' as TradeInCondition,
+    tradeInQuantity: 1,
     tradeInEstimatedValue: 0,
     tradeInAcceptedValue: 0,
     tradeInNotes: '',
+    paymentMethod: 'cash' as SwapPaymentMethod,
     notes: '',
   });
 
@@ -112,8 +132,8 @@ function CreateSwapDialog({ open, onClose, onCreated }: CreateSwapDialogProps) {
   const cashDelta = productValue - form.tradeInAcceptedValue;
 
   const handleSubmit = async () => {
-    if (!form.newProductId || !form.tradeInName) {
-      showError('Please fill in all required fields');
+    if (!form.newProductId || !form.tradeInProductId || !form.tradeInName) {
+      showError('Select the trade-in product and the product leaving the shop');
       return;
     }
     setLoading(true);
@@ -122,9 +142,11 @@ function CreateSwapDialog({ open, onClose, onCreated }: CreateSwapDialogProps) {
         businessId,
         outletId,
         tradeIn: {
+          productId: form.tradeInProductId,
           productName: form.tradeInName,
           description: form.tradeInDescription || undefined,
           condition: form.tradeInCondition,
+          quantity: form.tradeInQuantity,
           estimatedValue: form.tradeInEstimatedValue,
           acceptedValue: form.tradeInAcceptedValue,
           notes: form.tradeInNotes || undefined,
@@ -132,6 +154,7 @@ function CreateSwapDialog({ open, onClose, onCreated }: CreateSwapDialogProps) {
         newProductId: form.newProductId,
         newProductQty: form.newProductQty,
         newProductUnitPrice: form.newProductUnitPrice,
+        paymentMethod: form.paymentMethod,
         notes: form.notes || undefined,
       });
       showSuccess('Swap created successfully');
@@ -164,13 +187,47 @@ function CreateSwapDialog({ open, onClose, onCreated }: CreateSwapDialogProps) {
           </FormControl>
 
           <Typography variant="subtitle2" color="text.secondary">Trade-In Item</Typography>
+          <FormControl fullWidth size="small">
+            <InputLabel>Trade-in product *</InputLabel>
+            <Select
+              value={form.tradeInProductId}
+              label="Trade-in product *"
+              onChange={(e) => {
+                const option = productOutlets.map(productOption).find((p) => p.id === e.target.value);
+                setForm((prev) => ({
+                  ...prev,
+                  tradeInProductId: e.target.value,
+                  tradeInName: option?.name || prev.tradeInName,
+                }));
+              }}
+            >
+              {productOutlets.map((po) => {
+                const option = productOption(po);
+                return (
+                  <MenuItem key={option.id} value={option.id}>
+                    {option.name} {option.sku ? `(${option.sku})` : ''}
+                  </MenuItem>
+                );
+              })}
+            </Select>
+          </FormControl>
+          <TextField
+            fullWidth
+            label="Trade-in name (shown on the swap)"
+            value={form.tradeInName}
+            onChange={set('tradeInName')}
+            size="small"
+            helperText="The item enters stock under the product above, so add it to this outlet first if it is missing."
+          />
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
             <TextField
               fullWidth
-              label="Product Name *"
-              value={form.tradeInName}
-              onChange={set('tradeInName')}
+              label="Trade-in quantity *"
+              type="number"
+              value={form.tradeInQuantity}
+              onChange={set('tradeInQuantity')}
               size="small"
+              inputProps={{ min: 1 }}
             />
             <FormControl fullWidth size="small">
               <InputLabel>Condition *</InputLabel>
@@ -281,6 +338,19 @@ function CreateSwapDialog({ open, onClose, onCreated }: CreateSwapDialogProps) {
               InputProps={{ startAdornment: <InputAdornment position="start">₦</InputAdornment> }}
             />
           </Stack>
+
+          <FormControl fullWidth size="small">
+            <InputLabel>Difference settled by</InputLabel>
+            <Select
+              value={form.paymentMethod}
+              label="Difference settled by"
+              onChange={(e) => setForm((p) => ({ ...p, paymentMethod: e.target.value as SwapPaymentMethod }))}
+            >
+              {SETTLEMENT_METHODS.map((m) => (
+                <MenuItem key={m.value} value={m.value}>{m.label}</MenuItem>
+              ))}
+            </Select>
+          </FormControl>
 
           <Card variant="outlined" sx={{ p: 2, bgcolor: 'background.neutral' }}>
             <Stack direction="row" justifyContent="space-between" alignItems="center">
@@ -463,9 +533,10 @@ export function SwapView() {
                   <TableRow>
                     <TableCell>Swap #</TableCell>
                     <TableCell>Trade-In</TableCell>
+                    <TableCell>New Product</TableCell>
                     <TableCell>Condition</TableCell>
                     <TableCell>Accepted Value</TableCell>
-                    <TableCell>Cash Delta</TableCell>
+                    <TableCell>Difference</TableCell>
                     <TableCell>Status</TableCell>
                     <TableCell>Date</TableCell>
                     <TableCell align="right">Actions</TableCell>
@@ -482,12 +553,19 @@ export function SwapView() {
                       <TableCell>
                         <Typography variant="body2" fontWeight={500}>
                           <Box component="span" className="sm-name">{swap.tradeIn.productName}</Box>
+                          {swap.tradeIn.quantity > 1 && ` × ${swap.tradeIn.quantity}`}
                         </Typography>
                         {swap.tradeIn.description && (
                           <Typography variant="caption" color="text.secondary">
                             {swap.tradeIn.description}
                           </Typography>
                         )}
+                      </TableCell>
+                      <TableCell>
+                        <Typography variant="body2">
+                          {typeof swap.newProductId === 'object' ? swap.newProductId.name : '—'}
+                          {swap.newProductQty > 1 && ` × ${swap.newProductQty}`}
+                        </Typography>
                       </TableCell>
                       <TableCell>
                         <Chip

@@ -201,7 +201,7 @@ export function OverviewAnalyticsView() {
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <AnalyticsWidgetSummary
             title="Cash Liquidity"
-            total={overview?.netProfit || 0}
+            total={overview?.netCashFlow || 0}
             color="warning"
             percent={0}
             icon={<img alt="Profit" src="/assets/icons/glass/ic-glass-users.svg" />}
@@ -215,7 +215,7 @@ export function OverviewAnalyticsView() {
         <Grid size={{ xs: 12, sm: 6, md: 3 }}>
           <AnalyticsWidgetSummary
             title="Receivables"
-            total={overview?.totalReceivables || 0}
+            total={overview?.receivables?.closing || 0}
             color="info"
             percent={0}
             icon={<img alt="Receivables" src="/assets/icons/glass/ic-glass-message.svg" />}
@@ -307,10 +307,10 @@ export function OverviewAnalyticsView() {
             </Typography>
             <Grid container spacing={2}>
               {[
-                { label: 'Cash Balance', value: overview?.cashBalance },
-                { label: 'Bank Balance', value: overview?.bankBalance },
-                { label: 'Inventory Value', value: overview?.inventoryValue },
-                { label: 'Total Payables', value: overview?.totalPayables },
+                { label: 'Cash Balance', pair: overview?.cash },
+                { label: 'Bank Balance', pair: overview?.bank },
+                { label: 'Inventory Value', pair: overview?.inventory },
+                { label: 'Total Payables', pair: overview?.payables },
               ].map((tile) => (
                 <Grid key={tile.label} size={{ xs: 12, sm: 6 }}>
                   <Box sx={appStatTileSx}>
@@ -326,7 +326,10 @@ export function OverviewAnalyticsView() {
                         fontSize: { xs: 22, md: 28 },
                       }}
                     >
-                      ₦{(tile.value || 0).toLocaleString()}
+                      ₦{(tile.pair?.closing || 0).toLocaleString()}
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
+                      opened the period at ₦{(tile.pair?.opening || 0).toLocaleString()}
                     </Typography>
                   </Box>
                 </Grid>

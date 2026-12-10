@@ -105,6 +105,11 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/setupTests.ts'],
+    // The MUI modal and table interactions in `sale-history-view.test.tsx` take
+    // 5-8s each under jsdom, so the 5s default makes the suite red on a busy
+    // machine without anything being broken. A gate that fails at random is not
+    // a gate; this is a ceiling, not an expectation.
+    testTimeout: 20_000,
   },
 });
 
