@@ -1,6 +1,6 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/v1';
 
-async function platformRequest<T>(endpoint: string, options?: RequestInit): Promise<T> {
+export async function platformRequest<T>(endpoint: string, options?: RequestInit): Promise<T> {
   const url = `${API_BASE_URL}/platform-admin${endpoint}`;
   const token = localStorage.getItem('accessToken');
 
@@ -48,6 +48,26 @@ export type PlatformDashboard = {
     movementCount: number;
     range: { startDate: string | null; endDate: string | null };
   };
+};
+
+export type ApprovalResponse = {
+  message: string;
+  approval: PlatformApproval;
+};
+
+export type PlatformApproval = {
+  _id: string;
+  action: 'MARK_PAID' | 'EXTEND_TRIAL';
+  status: 'PENDING' | 'PROCESSING' | 'EXECUTED' | 'FAILED' | 'REJECTED';
+  reason: string;
+  payload: Record<string, unknown>;
+  requestedBy?: { _id: string; fullName?: string; email?: string } | string;
+  decidedBy?: { _id: string; fullName?: string; email?: string } | string;
+  decidedAt?: string;
+  decisionNote?: string;
+  error?: string;
+  targetBusinessId?: { _id: string; name?: string; status?: string } | string;
+  createdAt: string;
 };
 
 export type PlatformBusinessFeatures = {
@@ -117,17 +137,22 @@ export const platformAdminApi = {
       body: JSON.stringify({ status }),
     }),
 
-  extendTrial: (id: string, days: number) =>
-    platformRequest<PlatformBusinessDetail>(`/businesses/${id}/extend-trial`, {
+  /** Money action: the server records a request; a second admin must approve it. */
+  extendTrial: (id: string, days: number, reason: string) =>
+    platformRequest<ApprovalResponse>(`/businesses/${id}/extend-trial`, {
       method: 'POST',
-      body: JSON.stringify({ days }),
+      body: JSON.stringify({ days, reason }),
     }),
 
-  markPaid: (id: string, body?: { amount?: number; paymentMethod?: string; paymentReference?: string }) =>
-    platformRequest<{ success: boolean; message: string; business: PlatformBusinessDetail }>(
-      `/businesses/${id}/mark-paid`,
-      { method: 'POST', body: JSON.stringify(body || {}) }
-    ),
+  /** Money action: the server records a request; a second admin must approve it. */
+  markPaid: (
+    id: string,
+    body: { reason: string; amount?: number; paymentMethod?: string; paymentReference?: string }
+  ) =>
+    platformRequest<ApprovalResponse>(`/businesses/${id}/mark-paid`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
 
   updateFeatures: (id: string, features: Partial<PlatformBusinessFeatures>) =>
     platformRequest<PlatformBusinessDetail>(`/businesses/${id}/features`, {

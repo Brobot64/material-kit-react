@@ -68,6 +68,7 @@ export default function PlatformBusinessesPage() {
   const [selected, setSelected] = useState<PlatformBusinessListItem | null>(null);
   const [extendOpen, setExtendOpen] = useState(false);
   const [extendDays, setExtendDays] = useState(14);
+  const [extendReason, setExtendReason] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -280,7 +281,10 @@ export default function PlatformBusinessesPage() {
         </MenuItem>
         <MenuItem
           disabled={actionBusy || !selected}
-          onClick={() => selected && runAction(() => platformAdminApi.markPaid(selected.id))}
+          onClick={() => {
+            if (selected) navigate(`/admin/businesses/${selected.id}`);
+            closeMenu();
+          }}
         >
           Mark paid / renew
         </MenuItem>
@@ -307,14 +311,24 @@ export default function PlatformBusinessesPage() {
             onChange={(e) => setExtendDays(Number(e.target.value))}
             inputProps={{ min: 1, max: 365 }}
           />
+          <TextField
+            margin="dense"
+            label="Reason (recorded; a second admin approves)"
+            fullWidth
+            multiline
+            minRows={2}
+            value={extendReason}
+            onChange={(e) => setExtendReason(e.target.value)}
+            helperText="At least 10 characters"
+          />
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setExtendOpen(false)}>Cancel</Button>
           <Button
             variant="contained"
-            disabled={actionBusy || !selected}
+            disabled={actionBusy || !selected || extendReason.trim().length < 10}
             onClick={() =>
-              selected && runAction(() => platformAdminApi.extendTrial(selected.id, extendDays))
+              selected && runAction(() => platformAdminApi.extendTrial(selected.id, extendDays, extendReason.trim()))
             }
           >
             Extend

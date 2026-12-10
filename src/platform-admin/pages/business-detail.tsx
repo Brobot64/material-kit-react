@@ -8,13 +8,9 @@ import Grid from '@mui/material/Grid';
 import Stack from '@mui/material/Stack';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
-import Dialog from '@mui/material/Dialog';
 import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import DialogTitle from '@mui/material/DialogTitle';
-import DialogContent from '@mui/material/DialogContent';
-import DialogActions from '@mui/material/DialogActions';
 import CircularProgress from '@mui/material/CircularProgress';
 import FormControlLabel from '@mui/material/FormControlLabel';
 
@@ -22,6 +18,7 @@ import { useAuth } from 'src/contexts/auth-context';
 
 import { Iconify } from 'src/components/iconify';
 
+import { ReasonDialog } from '../components/ReasonDialog';
 import {
   platformAdminApi,
   type PlatformBusinessDetail,
@@ -52,6 +49,8 @@ export default function PlatformBusinessDetailPage() {
   const [busy, setBusy] = useState(false);
   const [extendOpen, setExtendOpen] = useState(false);
   const [extendDays, setExtendDays] = useState(14);
+  const [paidOpen, setPaidOpen] = useState(false);
+  const [notice, setNotice] = useState('');
   const [features, setFeatures] = useState<PlatformBusinessFeatures>(DEFAULT_FEATURES);
 
   const load = async () => {
@@ -116,6 +115,7 @@ export default function PlatformBusinessDetailPage() {
       </Box>
 
       {error && <Alert severity="error">{error}</Alert>}
+      {notice && <Alert severity="info" onClose={() => setNotice('')}>{notice}</Alert>}
 
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
         <Button
@@ -135,7 +135,7 @@ export default function PlatformBusinessDetailPage() {
         <Button variant="outlined" disabled={busy} onClick={() => setExtendOpen(true)}>
           Extend trial
         </Button>
-        <Button variant="contained" disabled={busy} onClick={() => run(() => platformAdminApi.markPaid(data.id))}>
+        <Button variant="contained" disabled={busy} onClick={() => setPaidOpen(true)}>
           Mark paid / renew
         </Button>
         <Button
@@ -289,31 +289,43 @@ export default function PlatformBusinessDetailPage() {
         </Grid>
       </Grid>
 
-      <Dialog open={extendOpen} onClose={() => setExtendOpen(false)}>
-        <DialogTitle>Extend trial</DialogTitle>
-        <DialogContent>
-          <TextField
-            autoFocus
-            margin="dense"
-            label="Days"
-            type="number"
-            fullWidth
-            value={extendDays}
-            onChange={(e) => setExtendDays(Number(e.target.value))}
-            inputProps={{ min: 1, max: 365 }}
-          />
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setExtendOpen(false)}>Cancel</Button>
-          <Button
-            variant="contained"
-            disabled={busy}
-            onClick={() => run(() => platformAdminApi.extendTrial(data.id, extendDays))}
-          >
-            Extend
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <ReasonDialog
+        open={extendOpen}
+        title="Request trial extension"
+        description="A second admin must approve this before the trial changes."
+        confirmLabel="Send for approval"
+        busy={busy}
+        onClose={() => setExtendOpen(false)}
+        onConfirm={async (reason) => {
+          await run(() => platformAdminApi.extendTrial(data.id, extendDays, reason));
+          setNotice('Extension sent for a second admin to approve.');
+        }}
+      >
+        <TextField
+          autoFocus
+          margin="dense"
+          label="Days"
+          type="number"
+          fullWidth
+          value={extendDays}
+          onChange={(e) => setExtendDays(Number(e.target.value))}
+          inputProps={{ min: 1, max: 365 }}
+        />
+      </ReasonDialog>
+
+      <ReasonDialog
+        open={paidOpen}
+        title="Record payment and renew"
+        description="Renews the subscription at the plan price. A second admin must approve it first."
+        confirmLabel="Send for approval"
+        busy={busy}
+        onClose={() => setPaidOpen(false)}
+        onConfirm={async (reason) => {
+          await run(() => platformAdminApi.markPaid(data.id, { reason }));
+          setPaidOpen(false);
+          setNotice('Renewal sent for a second admin to approve.');
+        }}
+      />
     </Stack>
   );
 }

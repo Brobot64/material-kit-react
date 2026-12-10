@@ -12,7 +12,7 @@ import Typography from '@mui/material/Typography';
 import IconButton from '@mui/material/IconButton';
 import ListItemText from '@mui/material/ListItemText';
 import ListItemIcon from '@mui/material/ListItemIcon';
-import { useTheme, alpha } from '@mui/material/styles';
+import { alpha, useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import ListItemButton from '@mui/material/ListItemButton';
 
@@ -27,10 +27,15 @@ const DRAWER_WIDTH = 260;
 const NAV_ITEMS = [
   { title: 'Overview', path: '/admin', icon: 'solar:home-angle-bold-duotone' as const },
   { title: 'Businesses', path: '/admin/businesses', icon: 'solar:settings-bold-duotone' as const },
+  { title: 'Customers', path: '/admin/customers', icon: 'solar:user-bold' as const },
+  { title: 'Users', path: '/admin/users', icon: 'solar:user-bold' as const },
+  { title: 'Approvals', path: '/admin/approvals', icon: 'solar:check-circle-bold' as const },
   { title: 'Plans', path: '/admin/plans', icon: 'solar:receipt-bold' as const },
   { title: 'Tickets', path: '/admin/tickets', icon: 'solar:chat-round-dots-bold' as const },
   { title: 'Email', path: '/admin/email', icon: 'solar:share-bold' as const },
   { title: 'Feature flags', path: '/admin/feature-flags', icon: 'solar:shield-keyhole-bold-duotone' as const },
+  { title: 'Audit trail', path: '/admin/audit', icon: 'solar:share-bold' as const },
+  { title: 'System health', path: '/admin/health', icon: 'solar:settings-bold-duotone' as const },
 ];
 
 export function AdminLayout() {

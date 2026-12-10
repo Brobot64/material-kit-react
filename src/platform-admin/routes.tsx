@@ -20,6 +20,11 @@ const TicketsPage = lazy(() => import('./pages/tickets'));
 const TicketDetailPage = lazy(() => import('./pages/ticket-detail'));
 const EmailPage = lazy(() => import('./pages/email'));
 const FeatureFlagsPage = lazy(() => import('./pages/feature-flags'));
+const ApprovalsPage = lazy(() => import('./pages/approvals'));
+const UsersPage = lazy(() => import('./pages/users'));
+const CustomersPage = lazy(() => import('./pages/customers'));
+const AuditPage = lazy(() => import('./pages/audit'));
+const HealthPage = lazy(() => import('./pages/health'));
 
 const renderFallback = () => (
   <Box
@@ -67,6 +72,11 @@ export const platformAdminRoutes: RouteObject = {
         { path: 'tickets/:id', element: <TicketDetailPage /> },
         { path: 'email', element: <EmailPage /> },
         { path: 'feature-flags', element: <FeatureFlagsPage /> },
+        { path: 'approvals', element: <ApprovalsPage /> },
+        { path: 'users', element: <UsersPage /> },
+        { path: 'customers', element: <CustomersPage /> },
+        { path: 'audit', element: <AuditPage /> },
+        { path: 'health', element: <HealthPage /> },
       ],
     },
   ],
