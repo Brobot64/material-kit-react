@@ -18,6 +18,7 @@ import MenuItem, { menuItemClasses } from '@mui/material/MenuItem';
 
 import { Iconify } from 'src/components/iconify';
 import { Scrollbar } from 'src/components/scrollbar';
+import { ActionMenuItem } from 'src/components/action-menu-item';
 
 // ----------------------------------------------------------------------
 
@@ -168,10 +169,10 @@ function TaskItem({ item, selected, onChange, sx, ...other }: TaskItemProps) {
 
           <Divider sx={{ borderStyle: 'dashed' }} />
 
-          <MenuItem onClick={handleDelete} sx={{ color: 'error.main' }}>
+          <ActionMenuItem tone="danger" icon="solar:trash-bin-trash-bold-duotone" onClick={handleDelete}>
             <Iconify icon="solar:trash-bin-trash-bold" />
             Delete
-          </MenuItem>
+          </ActionMenuItem>
         </MenuList>
       </Popover>
     </>

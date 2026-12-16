@@ -16,6 +16,8 @@ import { alpha, useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import ListItemButton from '@mui/material/ListItemButton';
 
+import { formatPersonName } from 'src/utils/format-text';
+
 import { useAuth } from 'src/contexts/auth-context';
 
 import { Iconify } from 'src/components/iconify';
@@ -26,16 +28,16 @@ const DRAWER_WIDTH = 260;
 
 const NAV_ITEMS = [
   { title: 'Overview', path: '/admin', icon: 'solar:home-angle-bold-duotone' as const },
-  { title: 'Businesses', path: '/admin/businesses', icon: 'solar:settings-bold-duotone' as const },
-  { title: 'Customers', path: '/admin/customers', icon: 'solar:user-bold' as const },
-  { title: 'Users', path: '/admin/users', icon: 'solar:user-bold' as const },
-  { title: 'Approvals', path: '/admin/approvals', icon: 'solar:check-circle-bold' as const },
-  { title: 'Plans', path: '/admin/plans', icon: 'solar:receipt-bold' as const },
-  { title: 'Tickets', path: '/admin/tickets', icon: 'solar:chat-round-dots-bold' as const },
-  { title: 'Email', path: '/admin/email', icon: 'solar:share-bold' as const },
+  { title: 'Businesses', path: '/admin/businesses', icon: 'solar:shop-2-bold-duotone' as const },
+  { title: 'Customers', path: '/admin/customers', icon: 'solar:user-bold-duotone' as const },
+  { title: 'Users', path: '/admin/users', icon: 'solar:user-bold-duotone' as const },
+  { title: 'Approvals', path: '/admin/approvals', icon: 'solar:check-circle-bold-duotone' as const },
+  { title: 'Plans', path: '/admin/plans', icon: 'solar:wallet-money-bold-duotone' as const },
+  { title: 'Tickets', path: '/admin/tickets', icon: 'solar:chat-round-dots-bold-duotone' as const },
+  { title: 'Email', path: '/admin/email', icon: 'solar:letter-bold-duotone' as const },
   { title: 'Feature flags', path: '/admin/feature-flags', icon: 'solar:shield-keyhole-bold-duotone' as const },
-  { title: 'Audit trail', path: '/admin/audit', icon: 'solar:share-bold' as const },
-  { title: 'System health', path: '/admin/health', icon: 'solar:settings-bold-duotone' as const },
+  { title: 'Audit trail', path: '/admin/audit', icon: 'solar:document-text-bold-duotone' as const },
+  { title: 'System health', path: '/admin/health', icon: 'solar:heart-pulse-bold-duotone' as const },
 ];
 
 export function AdminLayout() {
@@ -92,6 +94,10 @@ export function AdminLayout() {
                   borderRadius: '12px',
                   minHeight: 44,
                   typography: 'button',
+                  color: 'text.primary',
+                  transition: theme.transitions.create(['background-color', 'color'], {
+                    duration: 160,
+                  }),
                   '&.Mui-selected': {
                     bgcolor: 'primary.main',
                     color: 'common.white',
@@ -99,7 +105,12 @@ export function AdminLayout() {
                     '& .MuiListItemIcon-root': { color: 'common.white' },
                   },
                   '&:hover': {
-                    bgcolor: alpha(theme.palette.primary.main, 0.06),
+                    bgcolor: alpha(theme.palette.primary.main, 0.1),
+                    color: 'primary.main',
+                  },
+                  '&:focus-visible': {
+                    outline: `2px solid ${theme.palette.primary.main}`,
+                    outlineOffset: 2,
                   },
                 }}
               >
@@ -145,11 +156,11 @@ export function AdminLayout() {
         <Toolbar sx={{ minHeight: { xs: 64, md: 64 } }}>
           {isMobile && (
             <IconButton edge="start" onClick={() => setMobileOpen(true)} sx={{ mr: 1 }}>
-              <Iconify icon="custom:menu-duotone" />
+              <Iconify icon="solar:hamburger-menu-bold-duotone" />
             </IconButton>
           )}
           <Typography variant="subtitle1" sx={{ flexGrow: 1, fontWeight: 700 }}>
-            {user?.fullName || user?.name || 'Platform admin'}
+            {formatPersonName(user?.fullName || user?.name) || 'Platform admin'}
           </Typography>
         </Toolbar>
       </AppBar>

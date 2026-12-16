@@ -123,7 +123,7 @@ export default function PlatformPlansPage() {
             Create and edit subscription plan limits and pricing
           </Typography>
         </Box>
-        <Button variant="contained" startIcon={<Iconify icon="mingcute:add-line" />} onClick={openCreate}>
+        <Button variant="contained" startIcon={<Iconify icon="solar:add-circle-bold-duotone" />} onClick={openCreate}>
           New plan
         </Button>
       </Box>
@@ -164,10 +164,10 @@ export default function PlatformPlansPage() {
                       <TableCell>{plan.maxProducts ?? '—'}</TableCell>
                       <TableCell align="right">
                         <IconButton size="small" onClick={() => openEdit(plan)} disabled={busy}>
-                          <Iconify icon="solar:pen-bold" />
+                          <Iconify icon="solar:pen-bold-duotone" />
                         </IconButton>
                         <IconButton size="small" color="error" onClick={() => remove(id)} disabled={busy}>
-                          <Iconify icon="solar:trash-bin-trash-bold" />
+                          <Iconify icon="solar:trash-bin-trash-bold-duotone" />
                         </IconButton>
                       </TableCell>
                     </TableRow>

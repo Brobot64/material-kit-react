@@ -21,6 +21,8 @@ type AuthContextType = {
   isAuthenticated: boolean;
   isInitialized: boolean;
   isImpersonating: boolean;
+  /** Expired tenant: reads only. Writes and exports are disabled. */
+  isReadOnly: boolean;
   login: (data: any) => Promise<User | { requiresBusinessSelection: true; businesses: { businessId: string; businessName: string; role: string; outletId?: string }[] }>;
   register: (data: any) => Promise<void>;
   verifyOtp: (email: string, otp: string) => Promise<void>;
@@ -98,14 +100,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     if (typeof window !== 'undefined' && isSubscriptionPath()) {
       return true;
     }
-    if (appData?.mustRenewSubscription || appData?.isExpired) {
-      return true;
-    }
-    if (appData?.subscriptionEnd && new Date(appData.subscriptionEnd).getTime() <= Date.now()) {
-      return true;
-    }
     return false;
-  }, [appData?.mustRenewSubscription, appData?.isExpired, appData?.subscriptionEnd]);
+  }, []);
 
   const fetchCategories = useCallback(async () => {
     if (!appData?.businessId || shouldSkipTenantBootstrap()) {
@@ -403,6 +399,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, []);
 
   const isImpersonating = Boolean(appData?.impersonating || appData?.impersonatedBy);
+  // Expired tenants keep read access; platform admins and impersonation are exempt (as on the API).
+  const isReadOnly =
+    Boolean(user) && !isImpersonating && user?.role !== 'admin' && subscriptionStatus.isExpired;
 
   return (
     <AuthContext.Provider
@@ -412,6 +411,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         isAuthenticated: !!user,
         isInitialized,
         isImpersonating,
+        isReadOnly,
         login,
         register,
         verifyOtp,

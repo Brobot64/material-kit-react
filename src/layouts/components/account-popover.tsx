@@ -14,6 +14,8 @@ import MenuItem, { menuItemClasses } from '@mui/material/MenuItem';
 
 import { useRouter, usePathname } from 'src/routes/hooks';
 
+import { formatPersonName } from 'src/utils/format-text';
+
 import { useAuth } from 'src/contexts/auth-context';
 
 // ----------------------------------------------------------------------
@@ -73,7 +75,7 @@ export function AccountPopover({ data = [], sx, ...other }: AccountPopoverProps)
         }}
         {...other}
       >
-        <Avatar src={user?.avatar} alt={user?.name || user?.fullName} sx={{ width: 1, height: 1 }}>
+        <Avatar src={user?.avatar} alt={formatPersonName(user?.name || user?.fullName)} sx={{ width: 1, height: 1 }}>
           {(user?.name || user?.fullName || 'U').charAt(0).toUpperCase()}
         </Avatar>
       </IconButton>
@@ -92,7 +94,7 @@ export function AccountPopover({ data = [], sx, ...other }: AccountPopoverProps)
       >
         <Box sx={{ p: 2, pb: 1.5 }}>
           <Typography variant="subtitle2" noWrap style={{ textTransform: 'capitalize' }}>
-            {user?.name || user?.fullName}
+            {formatPersonName(user?.name || user?.fullName)}
           </Typography>
 
           <Typography variant="body2" sx={{ color: 'text.secondary' }} noWrap>

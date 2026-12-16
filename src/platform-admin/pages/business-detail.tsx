@@ -14,6 +14,8 @@ import Typography from '@mui/material/Typography';
 import CircularProgress from '@mui/material/CircularProgress';
 import FormControlLabel from '@mui/material/FormControlLabel';
 
+import { formatPersonName } from 'src/utils/format-text';
+
 import { useAuth } from 'src/contexts/auth-context';
 
 import { Iconify } from 'src/components/iconify';
@@ -102,7 +104,7 @@ export default function PlatformBusinessDetailPage() {
   return (
     <Stack spacing={3}>
       <Stack direction="row" alignItems="center" spacing={1}>
-        <Button startIcon={<Iconify icon="eva:arrow-back-fill" />} onClick={() => navigate('/admin/businesses')}>
+        <Button startIcon={<Iconify icon="solar:arrow-left-bold-duotone" />} onClick={() => navigate('/admin/businesses')}>
           Back
         </Button>
       </Stack>
@@ -186,7 +188,7 @@ export default function PlatformBusinessDetailPage() {
               Owner
             </Typography>
             <Stack spacing={1}>
-              <Typography variant="body2">{data.owner?.fullName || '—'}</Typography>
+              <Typography variant="body2">{formatPersonName(data.owner?.fullName) || '—'}</Typography>
               <Typography variant="body2">{data.owner?.email || '—'}</Typography>
               <Typography variant="body2">Last login: {formatDate(data.lastLoginAt)}</Typography>
             </Stack>

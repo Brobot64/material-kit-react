@@ -3,7 +3,6 @@ import { useState, useEffect, useCallback } from 'react';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
-import Chip from '@mui/material/Chip';
 import Menu from '@mui/material/Menu';
 import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
@@ -27,10 +26,14 @@ import DialogActions from '@mui/material/DialogActions';
 import TableContainer from '@mui/material/TableContainer';
 import CircularProgress from '@mui/material/CircularProgress';
 
+import { formatPersonName } from 'src/utils/format-text';
+
 import { useAuth } from 'src/contexts/auth-context';
 
 import { Iconify } from 'src/components/iconify';
+import { ActionMenuItem } from 'src/components/action-menu-item';
 
+import { StatusChip } from '../components/StatusChip';
 import {
   platformAdminApi,
   type PlatformBusinessListItem,
@@ -43,13 +46,6 @@ function formatDate(value?: string | null) {
     month: 'short',
     day: 'numeric',
   });
-}
-
-function statusColor(status: string): 'success' | 'warning' | 'error' | 'default' {
-  if (status === 'active') return 'success';
-  if (status === 'inactive') return 'warning';
-  if (status === 'suspended') return 'error';
-  return 'default';
 }
 
 export default function PlatformBusinessesPage() {
@@ -149,7 +145,7 @@ export default function PlatformBusinessesPage() {
               <MenuItem value="suspended">Suspended</MenuItem>
             </Select>
           </FormControl>
-          <Button variant="outlined" onClick={() => load()} startIcon={<Iconify icon="solar:restart-bold" />}>
+          <Button variant="outlined" onClick={() => load()} startIcon={<Iconify icon="solar:restart-bold-duotone" />}>
             Refresh
           </Button>
         </Stack>
@@ -191,14 +187,14 @@ export default function PlatformBusinessesPage() {
                       </Button>
                     </TableCell>
                     <TableCell>
-                      <Typography variant="body2">{row.owner?.fullName || '—'}</Typography>
+                      <Typography variant="body2">{formatPersonName(row.owner?.fullName) || '—'}</Typography>
                       <Typography variant="caption" color="text.secondary">
                         {row.owner?.email || ''}
                       </Typography>
                     </TableCell>
                     <TableCell>{row.plan?.name || '—'}</TableCell>
                     <TableCell>
-                      <Chip size="small" label={row.status} color={statusColor(row.status)} />
+                      <StatusChip value={row.status} />
                     </TableCell>
                     <TableCell>{formatDate(row.subscriptionEnd)}</TableCell>
                     <TableCell>{formatDate(row.lastLoginAt)}</TableCell>
@@ -209,7 +205,7 @@ export default function PlatformBusinessesPage() {
                           setMenuAnchor(e.currentTarget);
                         }}
                       >
-                        <Iconify icon="eva:more-vertical-fill" />
+                        <Iconify icon="solar:menu-dots-bold-duotone" />
                       </IconButton>
                     </TableCell>
                   </TableRow>
@@ -240,7 +236,9 @@ export default function PlatformBusinessesPage() {
       </Card>
 
       <Menu anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={closeMenu}>
-        <MenuItem
+        <ActionMenuItem
+          icon={selected?.status === 'active' ? 'solar:forbidden-circle-bold-duotone' : 'solar:check-circle-bold-duotone'}
+          tone={selected?.status === 'active' ? 'danger' : 'default'}
           disabled={actionBusy || !selected}
           onClick={() =>
             selected &&
@@ -252,9 +250,10 @@ export default function PlatformBusinessesPage() {
             )
           }
         >
-          {selected?.status === 'active' ? 'Suspend' : 'Activate'}
-        </MenuItem>
-        <MenuItem
+          {selected?.status === 'active' ? 'Suspend business' : 'Activate business'}
+        </ActionMenuItem>
+        <ActionMenuItem
+          icon="solar:calendar-add-bold-duotone"
           disabled={actionBusy || !selected}
           onClick={() => {
             closeMenu();
@@ -262,8 +261,9 @@ export default function PlatformBusinessesPage() {
           }}
         >
           Extend trial
-        </MenuItem>
-        <MenuItem
+        </ActionMenuItem>
+        <ActionMenuItem
+          icon="solar:login-3-bold-duotone"
           disabled={actionBusy || !selected}
           onClick={() =>
             selected &&
@@ -278,8 +278,9 @@ export default function PlatformBusinessesPage() {
           }
         >
           View as owner
-        </MenuItem>
-        <MenuItem
+        </ActionMenuItem>
+        <ActionMenuItem
+          icon="solar:card-bold-duotone"
           disabled={actionBusy || !selected}
           onClick={() => {
             if (selected) navigate(`/admin/businesses/${selected.id}`);
@@ -287,15 +288,16 @@ export default function PlatformBusinessesPage() {
           }}
         >
           Mark paid / renew
-        </MenuItem>
-        <MenuItem
+        </ActionMenuItem>
+        <ActionMenuItem
+          icon="solar:eye-bold-duotone"
           onClick={() => {
             if (selected) navigate(`/admin/businesses/${selected.id}`);
             closeMenu();
           }}
         >
           View detail
-        </MenuItem>
+        </ActionMenuItem>
       </Menu>
 
       <Dialog open={extendOpen} onClose={() => setExtendOpen(false)}>

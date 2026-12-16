@@ -3,7 +3,6 @@ import { useState, useEffect, useCallback } from 'react';
 import Box from '@mui/material/Box';
 import Tab from '@mui/material/Tab';
 import Card from '@mui/material/Card';
-import Chip from '@mui/material/Chip';
 import Tabs from '@mui/material/Tabs';
 import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
@@ -18,6 +17,7 @@ import TableContainer from '@mui/material/TableContainer';
 import CircularProgress from '@mui/material/CircularProgress';
 
 import { superadminApi } from '../api/superadmin-api';
+import { StatusChip } from '../components/StatusChip';
 import { ReasonDialog } from '../components/ReasonDialog';
 
 import type { PlatformApproval } from '../api/platform-admin-api';
@@ -27,13 +27,6 @@ const ACTION_LABEL: Record<string, string> = {
   EXTEND_TRIAL: 'Extend trial',
 };
 
-const STATUS_COLOR: Record<string, 'default' | 'info' | 'warning' | 'success' | 'error'> = {
-  PENDING: 'warning',
-  PROCESSING: 'info',
-  EXECUTED: 'success',
-  FAILED: 'error',
-  REJECTED: 'default',
-};
 
 function formatDate(value?: string) {
   return value ? new Date(value).toLocaleString('en-NG') : '—';
@@ -166,7 +159,7 @@ export default function ApprovalsPage() {
                     <TableCell>{nameOf(row.requestedBy)}</TableCell>
                     <TableCell sx={{ maxWidth: 260 }}>{row.reason}</TableCell>
                     <TableCell>
-                      <Chip size="small" label={row.status} color={STATUS_COLOR[row.status] ?? 'default'} />
+                      <StatusChip value={row.status} />
                       {row.error && (
                         <Typography variant="caption" color="error" display="block">
                           {row.error}

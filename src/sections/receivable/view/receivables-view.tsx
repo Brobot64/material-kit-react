@@ -28,9 +28,9 @@ import TableContainer from '@mui/material/TableContainer';
 import TablePagination from '@mui/material/TablePagination';
 
 import { fDate } from 'src/utils/format-time';
-import { toTitleCase } from 'src/utils/format-text';
 import { fCurrency } from 'src/utils/format-number';
 import { formatError } from 'src/utils/format-error';
+import { toTitleCase , formatPersonName } from 'src/utils/format-text';
 
 import { api } from 'src/services/api';
 import { useAuth } from 'src/contexts/auth-context';
@@ -259,7 +259,7 @@ export function ReceivablesView() {
                       <TableRow key={row._id} hover>
                         <TableCell>
                           <Typography variant="body2" fontWeight={600} sx={{ textTransform: 'capitalize' }}>
-                            {customer.name}
+                            {formatPersonName(customer.name)}
                           </Typography>
                           {customer.phone ? (
                             <Typography variant="caption" color="text.secondary" display="block">

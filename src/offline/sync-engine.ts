@@ -1,5 +1,6 @@
-import { tick, receive, type HLC, createHLC } from './crdt/hlc';
-import { db, docKey, getMeta, saveHLC, setMeta, getStoredHLC, getOrCreateDeviceId } from './db';
+import { tick, createHLC } from './crdt/hlc';
+import { chunk, planOps, interpretOutcome, type ServerOutcome } from './sync-results';
+import { db, docKey, saveHLC, setMeta, getStoredHLC, getOrCreateDeviceId } from './db';
 import {
   applyOp,
   materialize,
@@ -9,13 +10,14 @@ import {
   type SyncEntity,
 } from './crdt/lww-map';
 
-const SYNC_BASE = import.meta.env.VITE_SYNC_URL || 'http://localhost:8787';
 
 export type SyncStatus = {
   online: boolean;
   syncing: boolean;
   lastSyncedAt: number | null;
   pendingOps: number;
+  /** Changes the server refused. They are not retried until someone reviews them. */
+  needsAttention: number;
   lastError: string | null;
 };
 
@@ -92,12 +94,19 @@ export class SyncEngine {
   }
 
   async getStatus(): Promise<SyncStatus> {
-    const pendingOps = await db.outbox.where('status').anyOf(['pending', 'failed', 'syncing']).count();
+    // Count documents that are waiting to be sent, not outbox rows: the outbox is no longer drained.
+    const pendingOps = await db.docs
+      .filter((row) => row.businessId === this.businessId && row.doc?._pending === true)
+      .count();
+    const needsAttention = await db.docs
+      .filter((row) => row.businessId === this.businessId && row.doc?.status === 'rejected')
+      .count();
     return {
       online: this.online,
       syncing: this.syncing,
       lastSyncedAt: this.lastSyncedAt,
       pendingOps,
+      needsAttention,
       lastError: this.lastError,
     };
   }
@@ -166,12 +175,16 @@ export class SyncEngine {
     let entity = (await db.entities.get(params.entityId)) ?? null;
     for (const op of ops) {
       entity = applyOp(entity, op);
-      await db.outbox.put({
-        ...op,
-        createdAt: Date.now(),
-        status: 'pending',
-        attempts: 0,
-      });
+      // Product-outlet stock is a local projection: the server decrements its own copy
+      // when the sale syncs, so these edits are never sent and are not queued.
+      if (params.collection !== 'productOutlets') {
+        await db.outbox.put({
+          ...op,
+          createdAt: Date.now(),
+          status: 'pending',
+          attempts: 0,
+        });
+      }
     }
 
     if (!entity) throw new Error('Failed to apply ops');
@@ -208,6 +221,50 @@ export class SyncEngine {
     return row?.doc ?? null;
   }
 
+  /**
+   * Send queued sales, customers and stock receipts in batches. The server applies
+   * each operation at most once, so resending after a lost response is safe.
+   */
+  private async flushPendingOps(): Promise<void> {
+    if (!this.businessId || !this.token) return;
+    const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:4000/v1';
+
+    const plan = planOps({
+      sales: (await this.listDocs('sales')).filter((d) => d._pending === true || d.status === 'pending_sync'),
+      customers: (await this.listDocs('customers')).filter((d) => d._pending === true),
+      stockIntents: (await this.listDocs('stock_intents')).filter((d) => d._pending === true),
+    });
+
+    for (const batch of chunk(plan.ops)) {
+      let response: Response;
+      try {
+        response = await fetch(`${apiBase}/sync/ops`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.token}` },
+          body: JSON.stringify({ ops: batch }),
+        });
+      } catch {
+        return; // connection dropped: everything stays pending for the next attempt
+      }
+      if (!response.ok) throw new Error(`Sync failed: ${response.status}`);
+
+      const { results } = (await response.json()) as { results: ServerOutcome[] };
+      for (const outcome of results) {
+        const entry = plan.byOpId.get(outcome.opId);
+        if (!entry) continue;
+        const action = interpretOutcome(outcome);
+        if (action.action === 'retry') continue; // stays pending
+
+        const patch =
+          action.action === 'synced'
+            ? { ...entry.doc, _pending: false, status: 'synced', serverId: action.serverId, syncedAt: new Date().toISOString(), rejectionReason: undefined }
+            : { ...entry.doc, _pending: false, status: 'rejected', rejectionReason: action.reason };
+
+        await this.mutate({ collection: entry.collection, entityId: outcome.opId, patch, skipSync: true });
+      }
+    }
+  }
+
   /** Full sync: push outbox then pull remote ops. */
   async sync(): Promise<void> {
     if (!this.businessId || !this.token || this.syncing || !this.online) return;
@@ -217,11 +274,7 @@ export class SyncEngine {
     await this.emitStatus();
 
     try {
-      await this.flushPendingSalesToOrigin();
-      await this.flushPendingStockToOrigin();
-      await this.flushPendingCustomersToOrigin();
-      await this.pushOutbox();
-      await this.pullRemote();
+      await this.flushPendingOps();
       this.lastSyncedAt = Date.now();
       await setMeta('lastSyncedAt', this.lastSyncedAt);
     } catch (err) {
@@ -233,179 +286,8 @@ export class SyncEngine {
     }
   }
 
-  /**
-   * Commit locally queued sales to Express (authoritative).
-   * Uses clientSaleId for idempotency when the API supports it.
-   */
-  private async flushPendingSalesToOrigin(): Promise<void> {
-    if (!this.businessId || !this.token) return;
 
-    const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:4000/v1';
-    const pendingSales = (await this.listDocs('sales')).filter(
-      (doc) => doc._pending === true || doc.status === 'pending_sync'
-    );
 
-    for (const sale of pendingSales) {
-      const clientSaleId = String(sale.clientSaleId || sale.id || '');
-      if (!clientSaleId) continue;
-
-      try {
-        const res = await fetch(`${apiBase}/sales`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${this.token}`,
-          },
-          body: JSON.stringify({
-            businessId: sale.businessId || this.businessId,
-            outletId: sale.outletId,
-            items: sale.items,
-            paymentMethod: sale.paymentMethod,
-            amountPaid: sale.amountPaid,
-            customerId: sale.customerId,
-            notes: sale.notes,
-            clientSaleId,
-          }),
-        });
-
-        if (!res.ok && res.status !== 409) {
-          // 409 = already committed; treat as success
-          const text = await res.text().catch(() => '');
-          throw new Error(`Sale flush failed: ${res.status} ${text}`);
-        }
-
-        const payload = res.ok ? await res.json().catch(() => ({})) : {};
-        const serverId = String((payload as any)?._id || (payload as any)?.data?._id || clientSaleId);
-
-        await this.mutate({
-          collection: 'sales',
-          entityId: clientSaleId,
-          patch: {
-            ...sale,
-            _pending: false,
-            status: 'synced',
-            serverSaleId: serverId,
-            syncedAt: new Date().toISOString(),
-          },
-          skipSync: true,
-        });
-      } catch (err) {
-        console.warn('[SyncEngine] pending sale flush deferred', clientSaleId, err);
-      }
-    }
-  }
-
-  /**
-   * Flush offline stock receive/transfer intents to Express.
-   * Docs in `stock_intents` with `_pending` are created by inventory mutate paths.
-   */
-  private async flushPendingStockToOrigin(): Promise<void> {
-    if (!this.businessId || !this.token) return;
-    const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:4000/v1';
-    const pending = (await this.listDocs('stock_intents')).filter(
-      (doc) => doc._pending === true
-    );
-
-    for (const intent of pending) {
-      const intentId = String(intent.id || intent.clientIntentId || '');
-      if (!intentId) continue;
-      try {
-        const kind = String(intent.kind || 'receive');
-        const path = kind === 'transfer' ? '/stock/transfer' : '/stock/receive';
-        const body =
-          kind === 'transfer'
-            ? {
-                businessId: intent.businessId || this.businessId,
-                fromOutletId: intent.fromOutletId,
-                toOutletId: intent.toOutletId,
-                productId: intent.productId,
-                quantity: intent.quantity,
-                notes: intent.notes,
-              }
-            : {
-                businessId: intent.businessId || this.businessId,
-                outletId: intent.outletId,
-                productId: intent.productId,
-                quantity: intent.quantity,
-                unitCost: intent.unitCost || 0,
-                notes: intent.notes,
-                expiryDate: intent.expiryDate,
-                paymentMethod: intent.paymentMethod,
-              };
-
-        const res = await fetch(`${apiBase}${path}`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${this.token}`,
-          },
-          body: JSON.stringify(body),
-        });
-        if (!res.ok && res.status !== 409) {
-          const text = await res.text().catch(() => '');
-          throw new Error(`Stock flush failed: ${res.status} ${text}`);
-        }
-        await this.mutate({
-          collection: 'stock_intents',
-          entityId: intentId,
-          patch: { ...intent, _pending: false, status: 'synced', syncedAt: new Date().toISOString() },
-          skipSync: true,
-        });
-      } catch (err) {
-        console.warn('[SyncEngine] pending stock flush deferred', intentId, err);
-      }
-    }
-  }
-
-  /** Flush offline-created customers to Express. */
-  private async flushPendingCustomersToOrigin(): Promise<void> {
-    if (!this.businessId || !this.token) return;
-    const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:4000/v1';
-    const pending = (await this.listDocs('customers')).filter(
-      (doc) => doc._pending === true
-    );
-
-    for (const customer of pending) {
-      const clientId = String(customer.id || customer.clientCustomerId || '');
-      if (!clientId) continue;
-      try {
-        const res = await fetch(`${apiBase}/customers`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${this.token}`,
-          },
-          body: JSON.stringify({
-            fullName: customer.fullName,
-            phone: customer.phone,
-            email: customer.email,
-            notes: customer.notes,
-            tags: customer.tags,
-            clientCustomerId: clientId,
-          }),
-        });
-        if (!res.ok && res.status !== 409) {
-          const text = await res.text().catch(() => '');
-          throw new Error(`Customer flush failed: ${res.status} ${text}`);
-        }
-        const payload = res.ok ? await res.json().catch(() => ({})) : {};
-        await this.mutate({
-          collection: 'customers',
-          entityId: clientId,
-          patch: {
-            ...customer,
-            _pending: false,
-            status: 'synced',
-            serverCustomerId: (payload as any)?._id || (payload as any)?.data?._id,
-            syncedAt: new Date().toISOString(),
-          },
-          skipSync: true,
-        });
-      } catch (err) {
-        console.warn('[SyncEngine] pending customer flush deferred', clientId, err);
-      }
-    }
-  }
 
   private async authHeaders(): Promise<HeadersInit> {
     const deviceId = await getOrCreateDeviceId();
@@ -417,118 +299,17 @@ export class SyncEngine {
     };
   }
 
-  private async pushOutbox(): Promise<void> {
-    const pending = await db.outbox
-      .where('status')
-      .anyOf(['pending', 'failed'])
-      .filter((row) => row.businessId === this.businessId)
-      .limit(200)
-      .toArray();
 
-    if (pending.length === 0) return;
-
-    const deviceId = await getOrCreateDeviceId();
-    for (const row of pending) {
-      await db.outbox.update(row.opId, { status: 'syncing', attempts: row.attempts + 1 });
-    }
-
-    const res = await fetch(`${SYNC_BASE}/v1/sync/${this.businessId}/push`, {
-      method: 'POST',
-      headers: await this.authHeaders(),
-      body: JSON.stringify({
-        deviceId,
-        ops: pending.map(({ createdAt: _c, status: _s, attempts: _a, lastError: _e, ...op }) => op),
-      }),
-    });
-
-    if (!res.ok) {
-      const text = await res.text().catch(() => '');
-      for (const row of pending) {
-        await db.outbox.update(row.opId, { status: 'failed', lastError: text || res.statusText });
-      }
-      throw new Error(`Push failed: ${res.status} ${text}`);
-    }
-
-    const data = (await res.json()) as {
-      accepted: string[];
-      rejected: { opId: string; reason: string }[];
-      serverClock: HLC;
-    };
-
-    for (const opId of data.accepted ?? []) {
-      await db.outbox.update(opId, { status: 'acked' });
-    }
-    for (const rej of data.rejected ?? []) {
-      await db.outbox.update(rej.opId, { status: 'failed', lastError: rej.reason });
-    }
-
-    // Advance local HLC from server
-    let clock = await getStoredHLC(deviceId);
-    clock = receive(clock, data.serverClock);
-    await saveHLC(clock);
-
-    // Prune acked outbox older than keep window
-    const acked = await db.outbox.where('status').equals('acked').toArray();
-    if (acked.length > 500) {
-      const sorted = acked.sort((a, b) => a.createdAt - b.createdAt);
-      const toDelete = sorted.slice(0, acked.length - 500);
-      await db.outbox.bulkDelete(toDelete.map((r) => r.opId));
-    }
-  }
-
-  private async pullRemote(): Promise<void> {
-    const since = await getMeta<number>(`pullCursor:${this.businessId}`, 0);
-    const collections =
-      'products,customers,categories,outlets,sales,inventory,settings,productOutlets,employees';
-    const url = `${SYNC_BASE}/v1/sync/${this.businessId}/pull?since=${since}&collections=${collections}`;
-
-    const res = await fetch(url, { headers: await this.authHeaders() });
-    if (!res.ok) {
-      throw new Error(`Pull failed: ${res.status}`);
-    }
-
-    const data = (await res.json()) as {
-      ops: Array<SyncOp & { seq: number }>;
-      serverClock: HLC;
-      opSeq: number;
-    };
-
-    const deviceId = await getOrCreateDeviceId();
-    let clock = await getStoredHLC(deviceId);
-
-    for (const op of data.ops ?? []) {
-      clock = receive(clock, op.clock);
-      const existing = (await db.entities.get(op.entityId)) ?? null;
-      const next = applyOp(existing, op);
-      await db.entities.put(next);
-
-      const doc = materialize(next);
-      if (doc) {
-        await db.docs.put({
-          key: docKey(op.collection, op.entityId),
-          collection: op.collection,
-          id: op.entityId,
-          businessId: op.businessId,
-          doc,
-          updatedAt: next.updatedAt,
-        });
-      } else {
-        await db.docs.delete(docKey(op.collection, op.entityId));
-      }
-    }
-
-    await saveHLC(clock);
-    await setMeta(`pullCursor:${this.businessId}`, data.opSeq ?? since);
-  }
 
   /**
-   * Hydrate a collection from edge-cached origin GET, then seed local docs.
+   * Hydrate a collection from the API (the sync worker and edge cache are not used).
    * Does not create CRDT ops — used for initial cache fill.
    */
-  async hydrateFromEdge(originPath: string, collection: string, mapItems: (payload: unknown) => Array<{ id: string; doc: Record<string, unknown> }>): Promise<number> {
+  async hydrateFromApi(originPath: string, collection: string, mapItems: (payload: unknown) => Array<{ id: string; doc: Record<string, unknown> }>): Promise<number> {
     if (!this.businessId || !this.token) return 0;
 
-    const url = `${SYNC_BASE}/v1/edge-cache${originPath.startsWith('/') ? originPath : `/${originPath}`}`;
+    const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:4000/v1';
+    const url = `${apiBase}${originPath.startsWith('/') ? originPath : `/${originPath}`}`;
     const res = await fetch(url, { headers: await this.authHeaders() });
     if (!res.ok) throw new Error(`Hydrate failed: ${res.status}`);
 

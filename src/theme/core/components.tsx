@@ -47,10 +47,15 @@ const MuiButton: Components<Theme>['MuiButton'] = {
     containedPrimary: ({ theme }) => ({
       backgroundColor: theme.vars.palette.primary.main,
       color: theme.vars.palette.common.white,
+      transition: theme.transitions.create(['background-color', 'box-shadow', 'transform'], {
+        duration: 180,
+      }),
       '&:hover': {
         backgroundColor: theme.vars.palette.primary.dark,
-        boxShadow: `0 8px 16px -4px ${varAlpha(theme.vars.palette.primary.mainChannel, 0.24)}`,
+        boxShadow: `0 8px 16px -4px ${varAlpha(theme.vars.palette.primary.mainChannel, 0.32)}`,
+        transform: 'translateY(-1px)',
       },
+      '&:active': { transform: 'translateY(0)' },
     }),
     containedInherit: ({ theme }) => ({
       color: theme.vars.palette.common.white,
@@ -63,9 +68,12 @@ const MuiButton: Components<Theme>['MuiButton'] = {
     outlinedPrimary: ({ theme }) => ({
       borderColor: varAlpha(theme.vars.palette.primary.mainChannel, 0.24),
       color: theme.vars.palette.primary.main,
+      transition: theme.transitions.create(['background-color', 'border-color'], {
+        duration: 180,
+      }),
       '&:hover': {
         borderColor: theme.vars.palette.primary.main,
-        backgroundColor: varAlpha(theme.vars.palette.primary.mainChannel, 0.04),
+        backgroundColor: varAlpha(theme.vars.palette.primary.mainChannel, 0.08),
       },
     }),
     textPrimary: ({ theme }) => ({
@@ -135,19 +143,6 @@ const MuiPaper: Components<Theme>['MuiPaper'] = {
   },
 };
 
-const MuiTableCell: Components<Theme>['MuiTableCell'] = {
-  styleOverrides: {
-    head: ({ theme }) => ({
-      fontSize: theme.typography.pxToRem(12),
-      color: theme.vars.palette.text.secondary,
-      fontWeight: 700,
-      letterSpacing: '0.02em',
-      textTransform: 'uppercase',
-      backgroundColor: theme.vars.palette.background.neutral,
-    }),
-  },
-};
-
 const MuiChip: Components<Theme>['MuiChip'] = {
   styleOverrides: {
     root: {
@@ -181,8 +176,21 @@ const MuiMenuItem: Components<Theme>['MuiMenuItem'] = {
   styleOverrides: {
     root: ({ theme }) => ({
       ...theme.typography.body2,
+      fontWeight: 600,
+      minHeight: 36,
+      gap: theme.spacing(1),
       borderRadius: 8,
-      marginInline: 4,
+      marginInline: 6,
+      transition: theme.transitions.create(['background-color', 'color'], { duration: 150 }),
+      '& .MuiListItemIcon-root': { minWidth: 0, color: 'inherit' },
+      '&:hover': {
+        backgroundColor: varAlpha(theme.vars.palette.primary.mainChannel, 0.06),
+      },
+      '&.Mui-selected, &.Mui-selected:hover': {
+        backgroundColor: varAlpha(theme.vars.palette.primary.mainChannel, 0.1),
+        color: theme.vars.palette.primary.main,
+      },
+      '&.Mui-disabled': { opacity: 0.45 },
     }),
   },
 };
@@ -245,8 +253,56 @@ const MuiRadio: Components<Theme>['MuiRadio'] = {
 };
 
 // ----------------------------------------------------------------------
+// Popovers, menus, table rows and dialogs — one consistent surface system
+// ----------------------------------------------------------------------
+
+const MuiMenu: Components<Theme>['MuiMenu'] = {
+  styleOverrides: {
+    paper: ({ theme }) => ({
+      marginTop: 6,
+      minWidth: 200,
+      padding: theme.spacing(0.75, 0),
+      borderRadius: 12,
+      border: `1px solid ${varAlpha(theme.vars.palette.primary.mainChannel, 0.08)}`,
+      boxShadow: theme.vars.customShadows.dropdown,
+      ...theme.applyStyles('dark', { backgroundColor: theme.vars.palette.background.paper }),
+    }),
+  },
+};
+
+const MuiTableRow: Components<Theme>['MuiTableRow'] = {
+  styleOverrides: {
+    root: ({ theme }) => ({
+      transition: theme.transitions.create('background-color', { duration: 150 }),
+      '&.MuiTableRow-hover:hover': {
+        backgroundColor: varAlpha(theme.vars.palette.primary.mainChannel, 0.035),
+      },
+      '&:last-child td, &:last-child th': { borderBottom: 0 },
+    }),
+  },
+};
+
+const MuiTableCell: Components<Theme>['MuiTableCell'] = {
+  styleOverrides: {
+    root: ({ theme }) => ({
+      borderBottom: `1px solid ${varAlpha(theme.vars.palette.primary.mainChannel, 0.07)}`,
+    }),
+    head: ({ theme }) => ({
+      fontSize: theme.typography.pxToRem(11.5),
+      color: theme.vars.palette.text.secondary,
+      fontWeight: 700,
+      letterSpacing: '0.06em',
+      textTransform: 'uppercase',
+      backgroundColor: varAlpha(theme.vars.palette.primary.mainChannel, 0.03),
+      borderBottom: `1px solid ${varAlpha(theme.vars.palette.primary.mainChannel, 0.1)}`,
+      whiteSpace: 'nowrap',
+    }),
+  },
+};
 
 export const components = {
+  MuiMenu,
+  MuiTableRow,
   MuiCard,
   MuiChip,
   MuiLink,

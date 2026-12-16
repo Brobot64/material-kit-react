@@ -40,6 +40,7 @@ import TablePagination from '@mui/material/TablePagination';
 import CircularProgress from '@mui/material/CircularProgress';
 
 import { fCurrency } from 'src/utils/format-number';
+import { formatPersonName } from 'src/utils/format-text';
 import { fDate, fDateTime } from 'src/utils/format-time';
 
 import { api } from 'src/services/api';
@@ -207,7 +208,7 @@ function NewReturnDialog({ open, onClose, onCreated }: { open: boolean; onClose:
                   {saleData.sale.customerId?.fullName && (
                     <Stack spacing={0.25} sx={{ mt: 0.75 }}>
                       <Typography variant="caption" display="block" className="sm-name">
-                        Customer: {saleData.sale.customerId.fullName}
+                        Customer: {formatPersonName(saleData.sale.customerId.fullName)}
                       </Typography>
                       {saleData.sale.customerId.phone && (
                         <Typography variant="caption" display="block">
@@ -451,7 +452,7 @@ function NotifyCustomerDialog({
         <Stack spacing={2} sx={{ mt: 1 }}>
           {customer && customer.name !== '—' && (
             <Box sx={{ bgcolor: 'action.hover', borderRadius: 1, p: 1.5 }}>
-              <Typography variant="subtitle2" className="sm-name">{customer.name}</Typography>
+              <Typography variant="subtitle2" className="sm-name">{formatPersonName(customer.name)}</Typography>
               {customer.phone && (
                 <Typography variant="body2">
                   <Link href={`tel:${customer.phone}`}>{customer.phone}</Link>
@@ -666,7 +667,7 @@ function ReturnDetailDrawer({
           {customer.name !== '—' && (
             <Box>
               <Typography variant="caption" color="text.disabled">Customer</Typography>
-              <Typography variant="body2" className="sm-name">{customer.name}</Typography>
+              <Typography variant="body2" className="sm-name">{formatPersonName(customer.name)}</Typography>
               {customer.phone && (
                 <Typography variant="caption" color="text.secondary" display="block">
                   <Link href={`tel:${customer.phone}`} underline="hover">
@@ -957,7 +958,7 @@ export function ReturnView() {
                           {ret.serialNumber && <><br /><Typography variant="caption" color="text.disabled">S/N: {ret.serialNumber}</Typography></>}
                         </TableCell>
                         <TableCell>
-                          <Typography variant="body2" className="sm-name">{customer.name}</Typography>
+                          <Typography variant="body2" className="sm-name">{formatPersonName(customer.name)}</Typography>
                           {customer.phone && (
                             <Typography
                               variant="caption"

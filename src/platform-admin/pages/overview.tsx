@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 
 import Box from '@mui/material/Box';
-import Card from '@mui/material/Card';
 import Grid from '@mui/material/Grid';
 import Stack from '@mui/material/Stack';
 import Alert from '@mui/material/Alert';
@@ -9,8 +8,11 @@ import Typography from '@mui/material/Typography';
 import CircularProgress from '@mui/material/CircularProgress';
 
 import { PageHeader } from 'src/components/page-header';
+import { Iconify, type IconifyName } from 'src/components/iconify';
 
 import { platformAdminApi, type PlatformDashboard } from '../api/platform-admin-api';
+
+// ----------------------------------------------------------------------
 
 function formatNgn(value: number) {
   return new Intl.NumberFormat('en-NG', {
@@ -20,21 +22,105 @@ function formatNgn(value: number) {
   }).format(value);
 }
 
-function KpiCard({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
+/** Each KPI gets its own bright gradient so the grid reads at a glance. */
+const TONES = {
+  indigo: { from: '#6366f1', to: '#4338ca' },
+  emerald: { from: '#10b981', to: '#047857' },
+  amber: { from: '#f59e0b', to: '#c2410c' },
+  rose: { from: '#f43f5e', to: '#be123c' },
+  sky: { from: '#0ea5e9', to: '#0369a1' },
+  violet: { from: '#8b5cf6', to: '#6d28d9' },
+  teal: { from: '#14b8a6', to: '#0f766e' },
+  orange: { from: '#f97316', to: '#c2410c' },
+  fuchsia: { from: '#d946ef', to: '#a21caf' },
+  lime: { from: '#84cc16', to: '#4d7c0f' },
+} as const;
+
+type Tone = keyof typeof TONES;
+
+type KpiCardProps = {
+  label: string;
+  value: string | number;
+  hint?: string;
+  icon: IconifyName;
+  tone: Tone;
+};
+
+function KpiCard({ label, value, hint, icon, tone }: KpiCardProps) {
+  const palette = TONES[tone];
+
   return (
-    <Card sx={{ p: 2.5, height: 1 }}>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-        {label}
-      </Typography>
-      <Typography variant="h4">{value}</Typography>
+    <Box
+      sx={{
+        p: 2.5,
+        height: 1,
+        minHeight: 148,
+        borderRadius: 2,
+        color: 'common.white',
+        position: 'relative',
+        overflow: 'hidden',
+        background: `linear-gradient(135deg, ${palette.from} 0%, ${palette.to} 100%)`,
+        boxShadow: `0 12px 24px -12px ${palette.from}`,
+        transition: (theme) =>
+          theme.transitions.create(['transform', 'box-shadow'], { duration: 200 }),
+        '&:hover': {
+          transform: 'translateY(-3px)',
+          boxShadow: `0 18px 32px -14px ${palette.from}`,
+        },
+        // decorative glow in the corner
+        '&::after': {
+          content: '""',
+          position: 'absolute',
+          right: -36,
+          top: -36,
+          width: 120,
+          height: 120,
+          borderRadius: '50%',
+          bgcolor: 'rgba(255,255,255,0.14)',
+          pointerEvents: 'none',
+        },
+      }}
+    >
+      <Stack direction="row" alignItems="flex-start" justifyContent="space-between" spacing={2}>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography
+            variant="overline"
+            sx={{ display: 'block', color: 'rgba(255,255,255,0.88)', fontWeight: 700, lineHeight: 1.4 }}
+          >
+            {label}
+          </Typography>
+          <Typography
+            variant="h3"
+            sx={{ mt: 0.5, color: 'common.white', fontWeight: 800, letterSpacing: '-0.02em', wordBreak: 'break-word' }}
+          >
+            {value}
+          </Typography>
+        </Box>
+        <Box
+          sx={{
+            width: 44,
+            height: 44,
+            flexShrink: 0,
+            borderRadius: 1.5,
+            display: 'grid',
+            placeItems: 'center',
+            bgcolor: 'rgba(255,255,255,0.22)',
+            boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.28)',
+          }}
+        >
+          <Iconify icon={icon} width={24} sx={{ color: 'common.white' }} />
+        </Box>
+      </Stack>
       {hint && (
-        <Typography variant="caption" color="text.secondary">
+        <Typography variant="caption" sx={{ display: 'block', mt: 1.5, color: 'rgba(255,255,255,0.86)' }}>
           {hint}
         </Typography>
       )}
-    </Card>
+    </Box>
   );
 }
+
+// ----------------------------------------------------------------------
 
 export default function PlatformOverviewPage() {
   const [data, setData] = useState<PlatformDashboard | null>(null);
@@ -72,6 +158,43 @@ export default function PlatformOverviewPage() {
 
   if (!data) return null;
 
+  const cards: KpiCardProps[] = [
+    { label: 'Active businesses', value: data.activeBusinesses, icon: 'solar:shop-2-bold-duotone', tone: 'indigo' },
+    { label: 'New signups (7d)', value: data.newSignupsWeek, icon: 'solar:user-plus-bold-duotone', tone: 'sky' },
+    { label: 'New signups (30d)', value: data.newSignupsMonth, icon: 'solar:calendar-date-bold-duotone', tone: 'violet' },
+    {
+      label: 'Estimated MRR',
+      value: formatNgn(data.mrr),
+      hint: 'Active × plan price / month',
+      icon: 'solar:wallet-money-bold-duotone',
+      tone: 'emerald',
+    },
+    { label: 'Estimated ARR', value: formatNgn(data.arr), icon: 'solar:graph-up-bold-duotone', tone: 'teal' },
+    {
+      label: 'Failed / expired renewals',
+      value: data.failedRenewals,
+      icon: 'solar:danger-triangle-bold-duotone',
+      tone: 'rose',
+    },
+    { label: 'Owners', value: data.users.ownersCount, icon: 'solar:shield-user-bold-duotone', tone: 'amber' },
+    { label: 'New users (7d)', value: data.users.newUsersWeek, icon: 'solar:users-group-rounded-bold-duotone', tone: 'fuchsia' },
+    { label: 'New users (30d)', value: data.users.newUsersMonth, icon: 'solar:users-group-two-rounded-bold-duotone', tone: 'lime' },
+    {
+      label: 'Inventory value processed (30d)',
+      value: formatNgn(data.inventory?.totalInventoryValueProcessed || 0),
+      hint: `${data.inventory?.movementCount ?? 0} stock movements`,
+      icon: 'solar:box-bold-duotone',
+      tone: 'orange',
+    },
+    {
+      label: 'On-hand inventory value',
+      value: formatNgn(data.inventory?.totalOnHandValue || 0),
+      hint: 'Sum of WAC × qty across tenants',
+      icon: 'solar:dollar-minimalistic-bold-duotone',
+      tone: 'indigo',
+    },
+  ];
+
   return (
     <Stack spacing={3}>
       <PageHeader
@@ -80,48 +203,12 @@ export default function PlatformOverviewPage() {
         subtitle="Platform health across all ShopMaster tenants."
       />
 
-      <Grid container spacing={2}>
-        <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-          <KpiCard label="Active businesses" value={data.activeBusinesses} />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-          <KpiCard label="New signups (7d)" value={data.newSignupsWeek} />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-          <KpiCard label="New signups (30d)" value={data.newSignupsMonth} />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-          <KpiCard label="Estimated MRR" value={formatNgn(data.mrr)} hint="Active × plan price / month" />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-          <KpiCard label="Estimated ARR" value={formatNgn(data.arr)} />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-          <KpiCard label="Failed / expired renewals" value={data.failedRenewals} />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-          <KpiCard label="Owners" value={data.users.ownersCount} />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-          <KpiCard label="New users (7d)" value={data.users.newUsersWeek} />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-          <KpiCard label="New users (30d)" value={data.users.newUsersMonth} />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-          <KpiCard
-            label="Inventory value processed (30d)"
-            value={formatNgn(data.inventory?.totalInventoryValueProcessed || 0)}
-            hint={`${data.inventory?.movementCount ?? 0} stock movements`}
-          />
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 4 }}>
-          <KpiCard
-            label="On-hand inventory value"
-            value={formatNgn(data.inventory?.totalOnHandValue || 0)}
-            hint="Sum of WAC × qty across tenants"
-          />
-        </Grid>
+      <Grid container spacing={2.5}>
+        {cards.map((card) => (
+          <Grid key={card.label} size={{ xs: 12, sm: 6, md: 4, xl: 3 }}>
+            <KpiCard {...card} />
+          </Grid>
+        ))}
       </Grid>
     </Stack>
   );

@@ -17,6 +17,8 @@ import InputLabel from '@mui/material/InputLabel';
 import FormControl from '@mui/material/FormControl';
 import CircularProgress from '@mui/material/CircularProgress';
 
+import { formatPersonName } from 'src/utils/format-text';
+
 import { useAuth } from 'src/contexts/auth-context';
 
 import { Iconify } from 'src/components/iconify';
@@ -88,7 +90,7 @@ export default function PlatformTicketDetailPage() {
     <Stack spacing={3}>
       <Stack direction="row" alignItems="center" spacing={1}>
         <Button
-          startIcon={<Iconify icon="eva:arrow-back-fill" />}
+          startIcon={<Iconify icon="solar:arrow-left-bold-duotone" />}
           onClick={() => navigate('/admin/tickets')}
         >
           Back
@@ -123,10 +125,10 @@ export default function PlatformTicketDetailPage() {
               )}
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Created by {data.createdBy?.fullName || '—'} · {formatDate(data.createdAt)}
+              Created by {formatPersonName(data.createdBy?.fullName) || '—'} · {formatDate(data.createdAt)}
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Assignee: {data.assignee?.fullName || 'Unassigned'}
+              Assignee: {formatPersonName(data.assignee?.fullName) || 'Unassigned'}
             </Typography>
           </Box>
 
@@ -190,7 +192,7 @@ export default function PlatformTicketDetailPage() {
                     label={msg.authorType}
                     color={msg.authorType === 'platform' ? 'primary' : 'default'}
                   />
-                  <Typography variant="subtitle2">{msg.author?.fullName || 'Unknown'}</Typography>
+                  <Typography variant="subtitle2">{formatPersonName(msg.author?.fullName) || 'Unknown'}</Typography>
                   <Typography variant="caption" color="text.secondary" sx={{ ml: 'auto' }}>
                     {formatDate(msg.createdAt)}
                   </Typography>

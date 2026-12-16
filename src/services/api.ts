@@ -8,11 +8,41 @@ import { isSubscriptionPath } from 'src/utils/subscription-path';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/v1';
 
+export const READ_ONLY_MESSAGE =
+  'This business subscription has expired, so it is read-only. Renew to make changes.';
+
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+/**
+ * True when the signed-in tenant session has an expired subscription. Platform
+ * admins and impersonation are exempt, as they are on the API.
+ */
+export function isReadOnlySession(): boolean {
+  try {
+    const appData = JSON.parse(localStorage.getItem('appData') || 'null');
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
+    if (!appData || !user) return false;
+    if (user.role === 'admin' || appData.impersonating || appData.impersonatedBy) return false;
+    const end = appData.subscriptionEnd ? new Date(appData.subscriptionEnd).getTime() : null;
+    return Boolean(appData.isExpired || appData.mustRenewSubscription || (end !== null && end <= Date.now()));
+  } catch {
+    return false;
+  }
+}
+
 async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
   const url = `${API_BASE_URL}${endpoint}`;
   const token = localStorage.getItem('accessToken');
 
   const isFormData = options?.body instanceof FormData;
+
+  // Read-only tenants never send a write. Sign-in, token refresh and the renewal
+  // pages must still work, so they are exempt.
+  const method = (options?.method || 'GET').toUpperCase();
+  const exempt = endpoint.startsWith('/auth') || isSubscriptionPath();
+  if (!SAFE_METHODS.has(method) && !exempt && isReadOnlySession()) {
+    throw new Error(READ_ONLY_MESSAGE);
+  }
 
   const headers: HeadersInit = {
     ...(token && { Authorization: `Bearer ${token}` }),
@@ -39,28 +69,8 @@ async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
     }
 
     if (response.status === 403) {
+      // Read-only tenants get a clear message and stay where they are. No redirect.
       const errorData = await response.json().catch(() => ({}));
-      const msg = (errorData.message || '').toLowerCase();
-      const isSubExpired =
-        msg.includes('subscription') ||
-        msg.includes('expired') ||
-        errorData.code === 'SUBSCRIPTION_EXPIRED' ||
-        errorData.code === 'SUBSCRIPTION_EXPIRED_STAFF';
-      if (isSubExpired) {
-        if (isSubscriptionPath()) {
-          throw new Error(errorData.message || `Access Denied: ${response.statusText}`);
-        }
-        let role: string | undefined;
-        try {
-          role = JSON.parse(localStorage.getItem('appData') || 'null')?.role;
-        } catch {
-          role = undefined;
-        }
-        // Only owners may use the renew page; staff stay on sign-in with the error.
-        if (role === 'owner' || role === 'system_admin') {
-          window.location.assign('/subscription/renew');
-        }
-      }
       throw new Error(errorData.message || `Access Denied: ${response.statusText}`);
     }
 
@@ -674,6 +684,8 @@ export const api = {
   getReceiptData: (saleId: string, businessId: string) =>
     request<{ data: any }>(`/sales/${saleId}/receipt?businessId=${businessId}`),
   downloadReceiptPdf: async (saleId: string, businessId: string): Promise<void> => {
+    // A PDF download is an export: refused for read-only (expired) tenants.
+    if (isReadOnlySession()) throw new Error(READ_ONLY_MESSAGE);
     const token = localStorage.getItem('accessToken');
     const url = `${API_BASE_URL}/sales/${saleId}/receipt/pdf?businessId=${businessId}`;
     const res = await fetch(url, {

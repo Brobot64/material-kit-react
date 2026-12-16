@@ -20,6 +20,8 @@ import DialogActions from '@mui/material/DialogActions';
 import TableContainer from '@mui/material/TableContainer';
 import CircularProgress from '@mui/material/CircularProgress';
 
+import { formatPersonName } from 'src/utils/format-text';
+
 import { ReasonDialog } from '../components/ReasonDialog';
 import { type Paged, superadminApi, type CustomerRow } from '../api/superadmin-api';
 
@@ -121,7 +123,7 @@ export default function CustomersPage() {
                 )}
                 {result?.data.map((row) => (
                   <TableRow key={row.id} hover>
-                    <TableCell>{row.name ?? '—'}</TableCell>
+                    <TableCell>{row.name ? formatPersonName(row.name) : '—'}</TableCell>
                     <TableCell>{row.businessName ?? '—'}</TableCell>
                     <TableCell>
                       <Typography variant="body2">{row.phone ?? '—'}</Typography>
@@ -166,7 +168,7 @@ export default function CustomersPage() {
       <ReasonDialog
         open={Boolean(revealFor)}
         title="Reveal customer contact details"
-        description={`You are about to see the full phone and email for ${revealFor?.name ?? 'this customer'}. This is logged.`}
+        description={`You are about to see the full phone and email for ${formatPersonName(revealFor?.name) || 'this customer'}. This is logged.`}
         confirmLabel="Reveal"
         confirmColor="warning"
         busy={busy}
@@ -177,7 +179,7 @@ export default function CustomersPage() {
       <Dialog open={Boolean(revealed)} onClose={() => setRevealed(null)}>
         <DialogTitle>Contact details</DialogTitle>
         <DialogContent>
-          <Typography variant="body2">Name: {revealed?.details.name ?? '—'}</Typography>
+          <Typography variant="body2">Name: {revealed?.details.name ? formatPersonName(revealed.details.name) : '—'}</Typography>
           <Typography variant="body2">Phone: {revealed?.details.phone ?? '—'}</Typography>
           <Typography variant="body2">Email: {revealed?.details.email ?? '—'}</Typography>
           <Alert severity="info" sx={{ mt: 2 }}>

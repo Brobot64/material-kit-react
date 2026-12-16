@@ -55,6 +55,7 @@ const idleStatus: SyncStatus = {
   syncing: false,
   lastSyncedAt: null,
   pendingOps: 0,
+  needsAttention: 0,
   lastError: null,
 };
 
@@ -103,7 +104,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
 
   const hydrateProducts = useCallback(async () => {
     if (!businessId) return 0;
-    return syncEngine.hydrateFromEdge(
+    return syncEngine.hydrateFromApi(
       `/products?businessId=${businessId}&limit=500`,
       'products',
       mapDocsFromPayload
@@ -112,7 +113,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
 
   const hydrateCustomers = useCallback(async () => {
     if (!businessId) return 0;
-    return syncEngine.hydrateFromEdge(
+    return syncEngine.hydrateFromApi(
       `/customers?limit=500`,
       'customers',
       mapDocsFromPayload
@@ -121,7 +122,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
 
   const hydrateCategories = useCallback(async () => {
     if (!businessId) return 0;
-    return syncEngine.hydrateFromEdge(
+    return syncEngine.hydrateFromApi(
       `/categories?businessId=${businessId}`,
       'categories',
       mapDocsFromPayload
@@ -130,7 +131,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
 
   const hydrateOutlets = useCallback(async () => {
     if (!businessId) return 0;
-    return syncEngine.hydrateFromEdge(
+    return syncEngine.hydrateFromApi(
       `/outlets?businessId=${businessId}`,
       'outlets',
       mapDocsFromPayload
@@ -140,7 +141,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
   const hydrateEmployees = useCallback(async () => {
     if (!businessId) return 0;
     const outletQuery = assignedOutletId ? `&outletId=${assignedOutletId}` : '';
-    return syncEngine.hydrateFromEdge(
+    return syncEngine.hydrateFromApi(
       `/employees?businessId=${businessId}&limit=200${outletQuery}`,
       'employees',
       mapDocsFromPayload
@@ -149,7 +150,7 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
 
   const hydrateProductOutlets = useCallback(async (outletId: string) => {
     if (!outletId) return 0;
-    return syncEngine.hydrateFromEdge(
+    return syncEngine.hydrateFromApi(
       `/product-outlets/outlet/${outletId}?limit=500`,
       'productOutlets',
       (payload) => mapProductOutletDocs(payload, outletId)

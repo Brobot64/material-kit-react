@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback } from 'react';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
-import Chip from '@mui/material/Chip';
 import Alert from '@mui/material/Alert';
 import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
@@ -16,6 +15,9 @@ import Typography from '@mui/material/Typography';
 import TableContainer from '@mui/material/TableContainer';
 import CircularProgress from '@mui/material/CircularProgress';
 
+import { formatPersonName } from 'src/utils/format-text';
+
+import { StatusChip } from '../components/StatusChip';
 import { ReasonDialog } from '../components/ReasonDialog';
 import { type Paged, superadminApi, type AdminUser } from '../api/superadmin-api';
 
@@ -47,13 +49,6 @@ const ACTION_COPY: Record<UserAction, { title: string; description: string; conf
     color: 'primary',
   },
 };
-
-function statusColor(status: string): 'default' | 'success' | 'error' | 'warning' {
-  if (status === 'active') return 'success';
-  if (status === 'suspended') return 'error';
-  if (status === 'pending') return 'warning';
-  return 'default';
-}
 
 export default function UsersPage() {
   const [search, setSearch] = useState('');
@@ -185,11 +180,11 @@ export default function UsersPage() {
                   const isAdmin = user.role === 'admin';
                   return (
                     <TableRow key={user._id} hover>
-                      <TableCell>{user.fullName}</TableCell>
+                      <TableCell>{formatPersonName(user.fullName)}</TableCell>
                       <TableCell>{user.email}</TableCell>
                       <TableCell>{user.role}</TableCell>
                       <TableCell>
-                        <Chip size="small" label={user.status} color={statusColor(user.status)} />
+                        <StatusChip value={user.status} />
                       </TableCell>
                       <TableCell align="right">
                         <Stack direction="row" spacing={1} justifyContent="flex-end">

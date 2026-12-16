@@ -92,3 +92,10 @@ Socket.io via `SocketContext`. The socket URL comes from the same `VITE_API_URL`
 ### Landing Page
 
 `src/pages/home-page.tsx` is the public marketing page. Sections are standalone components in `src/layouts/components/` (Hero, DescriptionBanner, FeatureCards, Pricing, FAQ, Contact, Footer). Pricing is in NGN.
+
+## Display rules
+
+- **Person and customer names are always shown in Title Case** (e.g. `sulayman IBRAHIM` → `Sulayman Ibrahim`). This covers users, owners, staff, cashiers, assignees, authors, audit actors and customers. Wrap every displayed name in `formatPersonName()` from `src/utils/format-text.ts`. Form inputs keep the raw value, and the formatting is display-only.
+- Do not rely on CSS `text-transform: capitalize` for names. It does not lowercase all-caps input.
+- Use `ActionMenuItem` (`src/components/action-menu-item.tsx`) for row and popup menu actions. Destructive actions use `tone="danger"`.
+- Use `StatusChip` (`src/platform-admin/components/StatusChip.tsx`) for status and priority pills in the admin console, so each status keeps one colour across pages.

@@ -6,6 +6,8 @@ import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 
+import { formatPersonName } from 'src/utils/format-text';
+
 import { useAuth } from 'src/contexts/auth-context';
 
 import { loadImpersonationMeta } from '../impersonation';
@@ -49,7 +51,7 @@ export function ImpersonationBanner() {
           Impersonating {businessName}
         </Typography>
         <Typography variant="body2" sx={{ opacity: 0.9 }}>
-          Viewing as {ownerName}. Changes are audited. Exit to return to Platform Admin.
+          Viewing as {formatPersonName(ownerName)}. Changes are audited. Exit to return to Platform Admin.
         </Typography>
       </Stack>
     </Alert>

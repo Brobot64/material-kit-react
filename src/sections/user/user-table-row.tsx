@@ -1,6 +1,6 @@
 import type { Employee } from 'src/types';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
 import Box from '@mui/material/Box';
 import Alert from '@mui/material/Alert';
@@ -26,6 +26,7 @@ import {
 } from '@mui/material';
 
 import { formatError } from 'src/utils/format-error';
+import { formatPersonName } from 'src/utils/format-text';
 
 import { api } from 'src/services/api';
 import { useAuth } from 'src/contexts/auth-context';
@@ -33,6 +34,7 @@ import { useAppSnackbar } from 'src/contexts/snackbar-context';
 
 import { Label } from 'src/components/label';
 import { Iconify } from 'src/components/iconify';
+import { ActionMenuItem } from 'src/components/action-menu-item';
 
 // ----------------------------------------------------------------------
 
@@ -264,8 +266,8 @@ export function UserTableRow({ row, selected, onSelectRow, onRefresh }: UserTabl
               textTransform: 'capitalize',
             }}
           >
-            <Avatar alt={row.userId.fullName} src="" />
-            {row.userId.fullName}
+            <Avatar alt={formatPersonName(row.userId.fullName)} src="" />
+            {formatPersonName(row.userId.fullName)}
           </Box>
         </TableCell>
 
@@ -349,10 +351,10 @@ export function UserTableRow({ row, selected, onSelectRow, onRefresh }: UserTabl
           )}
 
           {isOwner && (
-            <MenuItem onClick={handleDelete} sx={{ color: 'error.main' }}>
+            <ActionMenuItem tone="danger" icon="solar:trash-bin-trash-bold-duotone" onClick={handleDelete}>
               <Iconify icon="solar:trash-bin-trash-bold" />
               Delete
-            </MenuItem>
+            </ActionMenuItem>
           )}
         </MenuList>
       </Popover>

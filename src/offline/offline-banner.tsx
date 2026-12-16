@@ -6,7 +6,7 @@ import { useOffline } from './offline-context';
 export function OfflineBanner() {
   const { status, syncNow } = useOffline();
 
-  if (status.online && status.pendingOps === 0 && !status.lastError) {
+  if (status.online && status.pendingOps === 0 && !status.needsAttention && !status.lastError) {
     return null;
   }
 

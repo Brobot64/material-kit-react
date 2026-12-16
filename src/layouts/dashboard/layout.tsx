@@ -12,6 +12,7 @@ import { OfflineBanner } from 'src/offline';
 import { useAuth } from 'src/contexts/auth-context';
 import { ImpersonationBanner } from 'src/platform-admin/components/ImpersonationBanner';
 
+import { ReadOnlyMode } from 'src/components/read-only/read-only-mode';
 import { SubscriptionBanner } from 'src/components/subscription/subscription-banner';
 import { NotificationToastStack } from 'src/components/notifications/notification-toast-stack';
 
@@ -139,6 +140,7 @@ export function DashboardLayout({
 
   const renderMain = () => (
     <MainSection {...slotProps?.main}>
+      <ReadOnlyMode />
       <SubscriptionBanner />
       {children}
     </MainSection>

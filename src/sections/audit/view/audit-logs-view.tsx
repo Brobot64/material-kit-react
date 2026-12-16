@@ -30,6 +30,7 @@ import TablePagination from '@mui/material/TablePagination';
 
 import { fDateTime } from 'src/utils/format-time';
 import { formatError } from 'src/utils/format-error';
+import { formatPersonName } from 'src/utils/format-text';
 
 import { api } from 'src/services/api';
 import { useAuth } from 'src/contexts/auth-context';
@@ -461,7 +462,7 @@ export function AuditLogsView() {
 
                                             <TableCell>
                                                 <Typography variant="body2" noWrap>
-                                                    {log.actionBy?.name || '—'}
+                                                    {formatPersonName(log.actionBy?.name) || '—'}
                                                 </Typography>
                                                 {log.actionBy?.role && (
                                                     <Typography variant="caption" color="text.secondary">
@@ -591,7 +592,7 @@ export function AuditLogsView() {
                         <Stack spacing={2}>
                             {[
                                 { label: 'When', value: fDateTime(selectedLog.createdAt) },
-                                { label: 'Performed By', value: selectedLog.actionBy?.name || '—' },
+                                { label: 'Performed By', value: formatPersonName(selectedLog.actionBy?.name) || '—' },
                                 { label: 'Role', value: selectedLog.actionBy?.role || '—' },
                                 { label: 'Outlet', value: resolveOutletName(selectedLog.outletId) },
                             ].map(({ label, value }) => (

@@ -3,7 +3,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
-import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
 import Alert from '@mui/material/Alert';
@@ -25,8 +24,11 @@ import DialogActions from '@mui/material/DialogActions';
 import TableContainer from '@mui/material/TableContainer';
 import CircularProgress from '@mui/material/CircularProgress';
 
+import { formatPersonName } from 'src/utils/format-text';
+
 import { Iconify } from 'src/components/iconify';
 
+import { StatusChip } from '../components/StatusChip';
 import {
   platformAdminApi,
   type PlatformTicketListItem,
@@ -41,22 +43,6 @@ function formatDate(value?: string | null) {
     hour: '2-digit',
     minute: '2-digit',
   });
-}
-
-function statusColor(status: string): 'default' | 'info' | 'warning' | 'success' | 'error' {
-  if (status === 'open') return 'info';
-  if (status === 'in_progress') return 'warning';
-  if (status === 'waiting') return 'default';
-  if (status === 'resolved') return 'success';
-  if (status === 'closed') return 'error';
-  return 'default';
-}
-
-function priorityColor(priority: string): 'default' | 'info' | 'warning' | 'error' {
-  if (priority === 'urgent') return 'error';
-  if (priority === 'high') return 'warning';
-  if (priority === 'medium') return 'info';
-  return 'default';
 }
 
 export default function PlatformTicketsPage() {
@@ -138,7 +124,7 @@ export default function PlatformTicketsPage() {
         </Box>
         <Button
           variant="contained"
-          startIcon={<Iconify icon="mingcute:add-line" />}
+          startIcon={<Iconify icon="solar:add-circle-bold-duotone" />}
           onClick={() => setCreateOpen(true)}
         >
           New ticket
@@ -195,7 +181,7 @@ export default function PlatformTicketsPage() {
           <Button
             variant="outlined"
             onClick={() => load()}
-            startIcon={<Iconify icon="solar:restart-bold" />}
+            startIcon={<Iconify icon="solar:restart-bold-duotone" />}
           >
             Refresh
           </Button>
@@ -235,12 +221,12 @@ export default function PlatformTicketsPage() {
                     </TableCell>
                     <TableCell>{row.business?.name || '—'}</TableCell>
                     <TableCell>
-                      <Chip size="small" label={row.status.replace('_', ' ')} color={statusColor(row.status)} />
+                      <StatusChip value={row.status} />
                     </TableCell>
                     <TableCell>
-                      <Chip size="small" label={row.priority} color={priorityColor(row.priority)} variant="outlined" />
+                      <StatusChip value={row.priority} kind="priority" />
                     </TableCell>
-                    <TableCell>{row.assignee?.fullName || '—'}</TableCell>
+                    <TableCell>{formatPersonName(row.assignee?.fullName) || '—'}</TableCell>
                     <TableCell>{formatDate(row.updatedAt || row.lastMessageAt)}</TableCell>
                   </TableRow>
                 ))}

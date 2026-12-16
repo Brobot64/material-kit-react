@@ -15,12 +15,14 @@ import Typography from '@mui/material/Typography';
 import TableContainer from '@mui/material/TableContainer';
 import CircularProgress from '@mui/material/CircularProgress';
 
+import { formatPersonName } from 'src/utils/format-text';
+
 import { type Paged, superadminApi, type AuditEntry } from '../api/superadmin-api';
 
 function nameOf(ref: AuditEntry['actorUserId']) {
   if (!ref) return '—';
   if (typeof ref === 'string') return ref;
-  return ref.fullName || ref.email || '—';
+  return formatPersonName(ref.fullName) || ref.email || '—';
 }
 
 function businessOf(ref: AuditEntry['targetBusinessId']) {
@@ -142,7 +144,7 @@ export default function AuditPage() {
                     <TableCell>{businessOf(entry.targetBusinessId)}</TableCell>
                     <TableCell>
                       {typeof entry.targetUserId === 'object' && entry.targetUserId
-                        ? entry.targetUserId.email || entry.targetUserId.fullName
+                        ? entry.targetUserId.email || formatPersonName(entry.targetUserId.fullName)
                         : '—'}
                     </TableCell>
                     <TableCell sx={{ maxWidth: 340 }}>

@@ -44,6 +44,7 @@ import { Iconify } from 'src/components/iconify';
 import { Scrollbar } from 'src/components/scrollbar';
 import { Breadcrumbs } from 'src/components/breadcrumbs';
 import { NumericInput } from 'src/components/numeric-input';
+import { ActionMenuItem } from 'src/components/action-menu-item';
 
 import { ProductUploadDialog } from '../product-upload-dialog';
 
@@ -477,10 +478,10 @@ export function ProductsView() {
             Edit
           </MenuItem>
 
-          <MenuItem onClick={handleDeleteProduct} sx={{ color: 'error.main' }}>
+          <ActionMenuItem tone="danger" icon="solar:trash-bin-trash-bold-duotone" onClick={handleDeleteProduct}>
             <Iconify icon="solar:trash-bin-trash-bold" />
             Delete
-          </MenuItem>
+          </ActionMenuItem>
         </MenuList>
       </Popover>
 

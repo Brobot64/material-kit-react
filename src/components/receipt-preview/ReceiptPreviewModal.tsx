@@ -14,7 +14,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import { printThermalReceipt } from 'src/utils/print-thermal-receipt';
 import { formatNgn, toTitleCase, formatReceiptAddress } from 'src/utils/receipt-format';
 
-import { api } from 'src/services/api';
+import { api, isReadOnlySession, READ_ONLY_MESSAGE } from 'src/services/api';
 
 import { Iconify } from 'src/components/iconify';
 
@@ -645,6 +645,11 @@ export function ReceiptPreviewModal({
 
   /** Export the exact preview DOM so PDF matches on-screen receipt (incl. ₦). */
   const handleDownloadPdf = async () => {
+    // PDF download is an export: refused while the tenant subscription is expired.
+    if (isReadOnlySession()) {
+      setError(READ_ONLY_MESSAGE);
+      return;
+    }
     if (!printRef.current || !data) return;
     setDownloading(true);
     setError('');

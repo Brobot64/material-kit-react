@@ -29,6 +29,7 @@ import TablePagination from '@mui/material/TablePagination';
 
 import { fCurrency } from 'src/utils/format-number';
 import { formatError } from 'src/utils/format-error';
+import { formatPersonName } from 'src/utils/format-text';
 
 import { api } from 'src/services/api';
 import { useOffline } from 'src/offline';
@@ -303,7 +304,7 @@ export function CustomersView() {
                                     filteredCustomers.map((customer) => (
                                         <TableRow key={customer._id} hover>
                                             <TableCell>
-                                                <Typography variant="subtitle2" sx={{ textTransform: 'capitalize' }}>{customer.userId.fullName}</Typography>
+                                                <Typography variant="subtitle2" sx={{ textTransform: 'capitalize' }}>{formatPersonName(customer.userId.fullName)}</Typography>
                                             </TableCell>
                                             <TableCell>
                                                 <Stack>

@@ -25,6 +25,7 @@ import InputAdornment from '@mui/material/InputAdornment';
 import { fDateTime } from 'src/utils/format-time';
 import { fCurrency } from 'src/utils/format-number';
 import { formatError } from 'src/utils/format-error';
+import { formatPersonName } from 'src/utils/format-text';
 
 import { api } from 'src/services/api';
 import { useAuth } from 'src/contexts/auth-context';
@@ -154,7 +155,7 @@ export function SalePendingView() {
                                         <TableRow key={sale._id}>
                                             <TableCell>{fDateTime(sale.createdAt)}</TableCell>
                                             <TableCell>{sale._id.slice(-6).toUpperCase()}</TableCell>
-                                            <TableCell>{sale.customerId?.name || 'Unknown'}</TableCell>
+                                            <TableCell>{formatPersonName(sale.customerId?.name) || 'Unknown'}</TableCell>
                                             <TableCell>{fCurrency(sale.total)}</TableCell>
                                             <TableCell>{fCurrency(sale.amountPaid)}</TableCell>
                                             <TableCell>

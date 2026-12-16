@@ -31,6 +31,7 @@ import TablePagination from '@mui/material/TablePagination';
 import { fDateTime } from 'src/utils/format-time';
 import { fCurrency } from 'src/utils/format-number';
 import { formatError } from 'src/utils/format-error';
+import { formatPersonName } from 'src/utils/format-text';
 
 import { api } from 'src/services/api';
 import { useAuth } from 'src/contexts/auth-context';
@@ -413,7 +414,7 @@ export function SaleHistoryView() {
                                                     || 'Walk-in'}
                                             </TableCell>
 
-                                            <TableCell className="sm-name">{sale.cashierName || '—'}</TableCell>
+                                            <TableCell className="sm-name">{formatPersonName(sale.cashierName) || '—'}</TableCell>
 
                                             <TableCell>{fCurrency(sale.total)}</TableCell>
                                             <TableCell>{fCurrency(sale.amountPaid)}</TableCell>
@@ -551,7 +552,7 @@ export function SaleHistoryView() {
                                         || selectedSaleDetails.customerId?.name
                                         || 'Walk-in'
                                 },
-                                { label: 'Cashier', value: selectedSaleDetails.cashierName || '—' },
+                                { label: 'Cashier', value: formatPersonName(selectedSaleDetails.cashierName) || '—' },
                                 { label: 'Payment Method', value: selectedSaleDetails.paymentMethod },
                                 { label: 'Subtotal', value: fCurrency(selectedSaleDetails.subtotal) },
                                 { label: 'Discount', value: fCurrency(selectedSaleDetails.discountTotal) },
