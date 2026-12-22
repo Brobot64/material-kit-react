@@ -22,6 +22,7 @@ import { _account } from '../nav-config-account';
 import { dashboardLayoutVars } from './css-vars';
 import { MainSection } from '../core/main-section';
 import { Searchbar } from '../components/searchbar';
+import { RoleRouteGuard } from './role-route-guard';
 import { MenuButton } from '../components/menu-button';
 import { HeaderSection } from '../core/header-section';
 import { LayoutSection } from '../core/layout-section';
@@ -142,7 +143,7 @@ export function DashboardLayout({
     <MainSection {...slotProps?.main}>
       <ReadOnlyMode />
       <SubscriptionBanner />
-      {children}
+      <RoleRouteGuard>{children}</RoleRouteGuard>
     </MainSection>
   );
 

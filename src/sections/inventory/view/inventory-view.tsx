@@ -50,6 +50,16 @@ import { NumericInput } from 'src/components/numeric-input';
 
 // ----------------------------------------------------------------------
 
+/** Reasons for a manual stock adjustment (sent as reasonCode). */
+const ADJUSTMENT_REASONS: Array<{ code: string; label: string }> = [
+  { code: 'COUNT_CORRECTION', label: 'Stock count correction' },
+  { code: 'DAMAGE', label: 'Damaged' },
+  { code: 'EXPIRED', label: 'Expired or spoiled' },
+  { code: 'THEFT_LOSS', label: 'Theft or loss' },
+  { code: 'FOUND', label: 'Found stock' },
+  { code: 'OTHER', label: 'Other' },
+];
+
 const MOVEMENT_TYPE_COLOR: Record<string, 'success' | 'error' | 'warning' | 'info' | 'default'> = {       
   purchase: 'success',
   sale: 'error',
@@ -335,7 +345,7 @@ export function InventoryView() {
         action={
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} flexWrap="wrap" useFlexGap>
             <FormControl size="small" sx={{ minWidth: { xs: 1, sm: 160 } }}>
-              <InputLabel>Outlet</InputLabel>
+              <InputLabel shrink>Outlet</InputLabel>
               <Select
                 value={selectedOutletId}
                 label="Outlet"
@@ -671,7 +681,7 @@ export function InventoryView() {
             <NumericInput fullWidth label="Quantity Change" value={adjustForm.quantity} onChangeValue={(v) => setAdjustForm({ ...adjustForm, quantity: v })} />
             <NumericInput fullWidth label="Unit Cost (₦)" value={adjustForm.unitCost} onChangeValue={(v) => setAdjustForm({ ...adjustForm, unitCost: v })} InputProps={{ startAdornment: <InputAdornment position="start">₦</InputAdornment> }} />
             <TextField select fullWidth required label="Reason" value={adjustForm.reasonCode} onChange={(e) => setAdjustForm({ ...adjustForm, reasonCode: e.target.value })}>
-              {Object.keys(MOVEMENT_TYPE_COLOR).map((k) => (<MenuItem key={k} value={k}>{k.replace('_', ' ').toUpperCase()}</MenuItem>))}
+              {ADJUSTMENT_REASONS.map((r) => (<MenuItem key={r.code} value={r.code}>{r.label}</MenuItem>))}
             </TextField>
             <TextField fullWidth multiline rows={2} label="Notes" value={adjustForm.notes} onChange={(e) => setAdjustForm({ ...adjustForm, notes: e.target.value })} />
           </Stack>

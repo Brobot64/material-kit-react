@@ -13,13 +13,17 @@ import CircularProgress from '@mui/material/CircularProgress';
 
 import { superadminApi, type HealthReport } from '../api/superadmin-api';
 
-function Tile({ label, ok, detail }: { label: string; ok: boolean; detail?: string }) {
+function Tile({ label, ok, detail, pending = false }: { label: string; ok: boolean; detail?: string; pending?: boolean }) {
   return (
     <Card>
       <CardContent>
         <Stack direction="row" justifyContent="space-between" alignItems="center">
           <Typography variant="subtitle1">{label}</Typography>
-          <Chip size="small" label={ok ? 'OK' : 'Problem'} color={ok ? 'success' : 'error'} />
+          <Chip
+            size="small"
+            label={ok ? 'OK' : pending ? 'Pending' : 'Problem'}
+            color={ok ? 'success' : pending ? 'warning' : 'error'}
+          />
         </Stack>
         {detail && (
           <Typography variant="caption" color="text.secondary" sx={{ wordBreak: 'break-word' }}>
@@ -89,6 +93,7 @@ export default function HealthPage() {
               <Tile
                 label="Approvals awaiting a decision"
                 ok={report.approvals.awaitingDecision === 0}
+                pending
                 detail={`${report.approvals.awaitingDecision} open`}
               />
             </Grid>

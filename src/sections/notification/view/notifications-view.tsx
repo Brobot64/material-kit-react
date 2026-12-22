@@ -13,6 +13,7 @@ import CardContent from '@mui/material/CardContent';
 
 import { fToNow } from 'src/utils/format-time';
 
+import { DashboardContent } from 'src/layouts/dashboard';
 import { useNotifications } from 'src/contexts/notification-context';
 
 import { Iconify } from 'src/components/iconify';
@@ -118,7 +119,7 @@ export function NotificationsView() {
   const read = notifications.filter((n) => n.read);
 
   return (
-    <Box>
+    <DashboardContent>
       <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 3 }}>
         <Box>
           <Typography variant="h4">Notifications</Typography>
@@ -188,6 +189,6 @@ export function NotificationsView() {
           </>
         )}
       </Card>
-    </Box>
+    </DashboardContent>
   );
 }

@@ -81,36 +81,43 @@ function KpiCard({ label, value, hint, icon, tone }: KpiCardProps) {
         },
       }}
     >
-      <Stack direction="row" alignItems="flex-start" justifyContent="space-between" spacing={2}>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography
-            variant="overline"
-            sx={{ display: 'block', color: 'rgba(255,255,255,0.88)', fontWeight: 700, lineHeight: 1.4 }}
-          >
-            {label}
-          </Typography>
-          <Typography
-            variant="h3"
-            sx={{ mt: 0.5, color: 'common.white', fontWeight: 800, letterSpacing: '-0.02em', wordBreak: 'break-word' }}
-          >
-            {value}
-          </Typography>
-        </Box>
+      <Stack direction="row" alignItems="center" spacing={1.25}>
         <Box
           sx={{
-            width: 44,
-            height: 44,
+            width: 34,
+            height: 34,
             flexShrink: 0,
-            borderRadius: 1.5,
+            borderRadius: 1.25,
             display: 'grid',
             placeItems: 'center',
             bgcolor: 'rgba(255,255,255,0.22)',
             boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.28)',
           }}
         >
-          <Iconify icon={icon} width={24} sx={{ color: 'common.white' }} />
+          <Iconify icon={icon} width={20} sx={{ color: 'common.white' }} />
         </Box>
+        <Typography
+          variant="overline"
+          sx={{ color: 'rgba(255,255,255,0.88)', fontWeight: 700, lineHeight: 1.3, minWidth: 0 }}
+        >
+          {label}
+        </Typography>
       </Stack>
+      <Typography
+        variant="h3"
+        sx={{
+          mt: 1.5,
+          color: 'common.white',
+          fontWeight: 800,
+          letterSpacing: '-0.02em',
+          fontSize: 'clamp(1.35rem, 2vw, 1.85rem)',
+          whiteSpace: 'nowrap',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+        }}
+      >
+        {value}
+      </Typography>
       {hint && (
         <Typography variant="caption" sx={{ display: 'block', mt: 1.5, color: 'rgba(255,255,255,0.86)' }}>
           {hint}

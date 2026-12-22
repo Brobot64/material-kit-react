@@ -117,7 +117,7 @@ export default function AuditPage() {
           </Box>
         ) : (
           <TableContainer>
-            <Table size="small">
+            <Table size="small" sx={{ minWidth: 960 }}>
               <TableHead>
                 <TableRow>
                   <TableCell>When</TableCell>
@@ -138,17 +138,21 @@ export default function AuditPage() {
                 )}
                 {result?.data.map((entry) => (
                   <TableRow key={entry._id} hover>
-                    <TableCell>{new Date(entry.createdAt).toLocaleString('en-NG')}</TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{new Date(entry.createdAt).toLocaleString('en-NG')}</TableCell>
                     <TableCell>{entry.action}</TableCell>
-                    <TableCell>{nameOf(entry.actorUserId)}</TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{nameOf(entry.actorUserId)}</TableCell>
                     <TableCell>{businessOf(entry.targetBusinessId)}</TableCell>
                     <TableCell>
                       {typeof entry.targetUserId === 'object' && entry.targetUserId
                         ? entry.targetUserId.email || formatPersonName(entry.targetUserId.fullName)
                         : '—'}
                     </TableCell>
-                    <TableCell sx={{ maxWidth: 340 }}>
-                      <Typography variant="caption" sx={{ wordBreak: 'break-word' }}>
+                    <TableCell sx={{ maxWidth: 280 }}>
+                      <Typography
+                        variant="caption"
+                        title={entry.metadata ? JSON.stringify(entry.metadata) : undefined}
+                        sx={{ display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                      >
                         {entry.metadata ? JSON.stringify(entry.metadata) : '—'}
                       </Typography>
                     </TableCell>

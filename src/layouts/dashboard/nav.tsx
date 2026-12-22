@@ -152,7 +152,8 @@ export function NavContent({
       const isActive = item.path === pathname;
 
       return (
-        <ListItem key={item.title} disableGutters disablePadding>
+        // Nested items sit inside their parent <li>, so they must not be <li> themselves.
+        <ListItem key={item.title} disableGutters disablePadding component={level > 0 ? 'div' : 'li'}>
           <Box sx={{ width: '100%' }}>
             <ListItemButton
               disableGutters

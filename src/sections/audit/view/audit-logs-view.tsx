@@ -320,8 +320,9 @@ export function AuditLogsView() {
             </Stack>
 
             <Alert severity="info" variant="outlined" sx={{ mb: 2 }}>
-                Showing activity for {scopeLabel}. Entries are immutable and ordered newest-first. Click the eye icon to
-                trace exactly what changed.
+                {appData?.role === 'sales_rep'
+                    ? 'Showing your own activity. Entries are immutable and ordered newest-first.'
+                    : `Showing activity for ${scopeLabel}. Entries are immutable and ordered newest-first. Click the eye icon to trace exactly what changed.`}
             </Alert>
 
             {/* Search + Filter bar */}

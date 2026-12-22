@@ -113,7 +113,7 @@ export const navData: NavItem[] = [
     title: 'Audit Trail',
     path: '/app/audit-logs',
     icon: icon('ic-blog'),
-    roles: ['owner', 'outlet_admin', 'store_executive', 'system_admin'],
+    roles: ['owner', 'outlet_admin', 'store_executive', 'system_admin', 'sales_rep'], // sales reps see their own actions only (API-enforced)
   },
 ];
 

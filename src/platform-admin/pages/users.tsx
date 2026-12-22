@@ -138,6 +138,7 @@ export default function UsersPage() {
             size="small"
             select
             SelectProps={{ native: true }}
+            slotProps={{ inputLabel: { shrink: true } }}
             label="Status"
             value={status}
             onChange={(e) => {

@@ -16,6 +16,8 @@ import Typography from '@mui/material/Typography';
 import TableContainer from '@mui/material/TableContainer';
 import CircularProgress from '@mui/material/CircularProgress';
 
+import { formatPersonName } from 'src/utils/format-text';
+
 import { superadminApi } from '../api/superadmin-api';
 import { StatusChip } from '../components/StatusChip';
 import { ReasonDialog } from '../components/ReasonDialog';
@@ -122,7 +124,7 @@ export default function ApprovalsPage() {
           </Box>
         ) : (
           <TableContainer>
-            <Table size="small">
+            <Table size="small" sx={{ minWidth: 960 }}>
               <TableHead>
                 <TableRow>
                   <TableCell>Requested</TableCell>
@@ -131,7 +133,7 @@ export default function ApprovalsPage() {
                   <TableCell>Requested by</TableCell>
                   <TableCell>Reason</TableCell>
                   <TableCell>Status</TableCell>
-                  <TableCell align="right">Decision</TableCell>
+                  <TableCell align="right" sx={{ position: 'sticky', right: 0, bgcolor: 'background.paper', zIndex: 1 }}>Decision</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -156,7 +158,7 @@ export default function ApprovalsPage() {
                       </Stack>
                     </TableCell>
                     <TableCell>{businessNameOf(row.targetBusinessId)}</TableCell>
-                    <TableCell>{nameOf(row.requestedBy)}</TableCell>
+                    <TableCell>{formatPersonName(nameOf(row.requestedBy))}</TableCell>
                     <TableCell sx={{ maxWidth: 260 }}>{row.reason}</TableCell>
                     <TableCell>
                       <StatusChip value={row.status} />
@@ -166,7 +168,7 @@ export default function ApprovalsPage() {
                         </Typography>
                       )}
                     </TableCell>
-                    <TableCell align="right">
+                    <TableCell align="right" sx={{ whiteSpace: 'nowrap', position: 'sticky', right: 0, bgcolor: 'background.paper', zIndex: 1, boxShadow: '-8px 0 8px -8px rgba(0,0,0,0.18)' }}>
                       {row.status === 'PENDING' ? (
                         <Stack direction="row" spacing={1} justifyContent="flex-end">
                           <Button size="small" variant="contained" onClick={() => setPending({ approval: row, mode: 'approve' })}>

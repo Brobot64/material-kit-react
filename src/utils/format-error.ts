@@ -6,7 +6,8 @@ const PATTERNS: Array<[RegExp, string]> = [
   [/failed to fetch|networkerror|network request failed|fetch.*failed|econnrefused/i, 'Unable to connect to the server. Please check your internet connection.'],
   [/insufficient stock|out of stock/i, 'Not enough stock available for this item.'],
   [/invalid credentials|incorrect password|wrong password|invalid password/i, 'Incorrect email or password.'],
-  [/account not found|user not found|email not found/i, 'No account found with this email address.'],
+  // Only sign-in and user lookups mean the email is unknown. "Revenue account not found" is a ledger error.
+  [/^account not found\.?$|user not found|email not found/i, 'No account found with this email address.'],
   [/account not verified/i, 'Your account has not been verified.'],
   [/account.*disabled|account.*suspended|account.*blocked/i, 'Your account has been suspended. Please contact support.'],
   [/invalid otp|otp.*expired|otp.*invalid|incorrect otp/i, 'The verification code is incorrect or has expired.'],
